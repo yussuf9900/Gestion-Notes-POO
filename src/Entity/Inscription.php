@@ -45,12 +45,6 @@ class Inscription
         return $this->annescolaire;
     }
 
-    // Alias pour compatibilité
-    public function getAnnescoalire(): Annescolaire
-    {
-        return $this->getAnnescolaire();
-    }
-
     public function getUtilisateur(): Utilisateur
     {
         return $this->utilisateur;
@@ -97,17 +91,12 @@ class Inscription
             $obj = (object)$obj;
         }
 
-        $statutEnum = StatutInscription::EN_ATTENTE;
-        if (!empty($obj->statut)) {
-            $statutEnum = StatutInscription::tryFrom($obj->statut) ?? StatutInscription::EN_ATTENTE;
-        }
-
         $inscription = new self(
             eleve: Eleve::toEntity($obj),
             classe: Classe::toEntity($obj),
             annescolaire: Annescolaire::toEntity($obj),
             utilisateur: Utilisateur::toEntity($obj),
-            statut: $statutEnum
+            statut: StatutInscription::fromValue($obj->statut ?? null)
         );
 
         if (isset($obj->inscription_id)) {

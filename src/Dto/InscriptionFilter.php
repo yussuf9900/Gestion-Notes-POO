@@ -49,4 +49,43 @@ class InscriptionFilter{
     {
         return $this->search !== null || $this->classe !== null || $this->statut !== null;
     }
+
+    public function toQueryParams(array $override = []): array
+    {
+        $params = [];
+        if ($this->search !== null && $this->search !== '') {
+            $params['search'] = $this->search;
+        }
+        if ($this->classe !== null && $this->classe !== '') {
+            $params['classe'] = $this->classe;
+        }
+        if ($this->statut !== null && $this->statut !== '') {
+            $params['statut'] = $this->statut;
+        }
+        if ($this->idAnnee > 0) {
+            $params['annee'] = $this->idAnnee;
+        }
+        if ($this->perPage > 0) {
+            $params['perPage'] = $this->perPage;
+        }
+        if ($this->page > 0) {
+            $params['page'] = $this->page;
+        }
+
+        foreach ($override as $key => $value) {
+            if ($value === null || $value === '') {
+                unset($params[$key]);
+            } else {
+                $params[$key] = $value;
+            }
+        }
+
+        return $params;
+    }
+
+    public function buildQueryString(array $override = []): string
+    {
+        $params = $this->toQueryParams($override);
+        return empty($params) ? '?' : '?' . http_build_query($params);
+    }
 }

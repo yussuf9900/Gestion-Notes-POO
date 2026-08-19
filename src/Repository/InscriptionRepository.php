@@ -9,15 +9,9 @@ use App\Entity\Annescolaire;
 
 class InscriptionRepository
 {
-    public static function countFiltered(InscriptionFilter $filter): int
+    private static function buildWhereConditions(InscriptionFilter $filter): array
     {
-        $sql = "SELECT COUNT(i.id) AS total
-                FROM inscriptions i
-                INNER JOIN eleves e ON e.id = i.id_eleve
-                INNER JOIN responsables r ON r.id = e.id_responsable
-                INNER JOIN classes c ON c.id = i.id_classe
-                WHERE i.id_annee = :idAnnee";
-
+        $sql = " WHERE i.id_annee = :idAnnee";
         $params = ["idAnnee" => $filter->idAnnee];
 
         if ($filter->search !== null) {
@@ -35,13 +29,26 @@ class InscriptionRepository
             $params["statut"] = trim($filter->statut);
         }
 
+        return [$sql, $params];
+    }
+
+    public static function countFiltered(InscriptionFilter $filter): int
+    {
+        $sql = "SELECT COUNT(i.id) AS total
+                FROM inscriptions i
+                INNER JOIN eleves e ON e.id = i.id_eleve
+                INNER JOIN responsables r ON r.id = e.id_responsable
+                INNER JOIN classes c ON c.id = i.id_classe";
+
+        [$whereSql, $params] = self::buildWhereConditions($filter);
+        $sql .= $whereSql;
+
         $res = Database::executeQuery($sql, $params, true);
         return $res ? (int)$res->total : 0;
     }
 
-    public static function getFiltered(
-        InscriptionFilter $filter
-    ): array {
+    public static function getFiltered(InscriptionFilter $filter): array
+    {
         $sql = "SELECT 
                     i.id AS inscription_id,
                     i.id AS id,
@@ -76,26 +83,10 @@ class InscriptionRepository
                 INNER JOIN etablissements et ON et.id = c.id_etablissement
                 INNER JOIN anneescolaires an ON an.id = i.id_annee
                 LEFT JOIN utilisateurs u ON u.id = i.id_utilisateur
-                LEFT JOIN roles ro ON ro.id = u.role_id
-                WHERE i.id_annee = :idAnnee";
+                LEFT JOIN roles ro ON ro.id = u.role_id";
 
-        $params = ["idAnnee" => $filter->idAnnee];
-
-        if ($filter->search !== null) {
-            $sql .= " AND (LOWER(e.nomcomplet) LIKE :search OR LOWER(e.matricule) LIKE :search OR LOWER(r.nom) LIKE :search OR LOWER(r.prenom) LIKE :search OR LOWER(r.numero) LIKE :search)";
-            $params["search"] = "%" . mb_strtolower(trim($filter->search), 'UTF-8') . "%";
-        }
-
-        if ($filter->classe !== null) {
-            $sql .= " AND c.nom = :classe";
-            $params["classe"] = trim($filter->classe);
-        }
-
-        if ($filter->statut !== null) {
-            $sql .= " AND i.statut = :statut";
-            $params["statut"] = trim($filter->statut);
-        }
-
+        [$whereSql, $params] = self::buildWhereConditions($filter);
+        $sql .= $whereSql;
         $sql .= " ORDER BY i.id ASC LIMIT " . (int)$filter->perPage . " OFFSET " . (int)$filter->getOffset();
 
         $resultats = Database::executeQuery($sql, $params, false);

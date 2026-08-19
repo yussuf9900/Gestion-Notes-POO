@@ -52,15 +52,7 @@
 
     <!-- Helper de génération d'URL pour la pagination -->
     <?php
-    $buildPageUrl = function(int $pageNum) use ($search, $classe, $statut, $idAnnee, $perPage): string {
-        $params = ['page' => $pageNum];
-        if (!empty($search)) $params['search'] = $search;
-        if (!empty($classe)) $params['classe'] = $classe;
-        if (!empty($statut)) $params['statut'] = $statut;
-        if (!empty($idAnnee)) $params['annee'] = $idAnnee;
-        if (!empty($perPage)) $params['perPage'] = $perPage;
-        return '?' . http_build_query($params);
-    };
+    $buildPageUrl = fn(int $pageNum): string => $filter->buildQueryString(['page' => $pageNum]);
     ?>
 
     <!-- Navbar d'en-tête -->
@@ -367,22 +359,10 @@
 
                                     <!-- STATUT -->
                                     <td class="py-3.5 px-4 whitespace-nowrap">
-                                        <?php if ($statutVal === 'INSCRIT'): ?>
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200/50">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                Inscrit
-                                            </span>
-                                        <?php elseif ($statutVal === 'NON AFFECTE' || $statutVal === 'NON_AFFECTE'): ?>
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold border border-rose-200/50">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                                Non affecté
-                                            </span>
-                                        <?php else: ?>
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-200/50">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                                En attente
-                                            </span>
-                                        <?php endif; ?>
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full <?= $statutEnum->getBadgeClasses() ?> text-xs font-semibold border">
+                                            <span class="w-1.5 h-1.5 rounded-full <?= $statutEnum->getDotClasses() ?>"></span>
+                                            <?= htmlspecialchars($statutEnum->getLabel()) ?>
+                                        </span>
                                     </td>
 
                                     <!-- ACTION (Ouverture modal sans JS via :target) -->

@@ -35,9 +35,7 @@ class Database
 
     public static function query(string $sql, bool $single = true): mixed
     {
-        $pdo = self::getInstance();
-        $query = $pdo->query($sql);
-        return $single ? $query->fetch(\PDO::FETCH_OBJ) : $query->fetchAll(\PDO::FETCH_OBJ);
+        return self::executeQuery($sql, [], $single);
     }
 
     private static function prepare(string $sql, array $datas = []): \PDOStatement
