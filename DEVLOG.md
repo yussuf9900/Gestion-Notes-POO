@@ -80,9 +80,43 @@ Développement d'une application de **Gestion de Notes** en **PHP Orienté Objet
 - **Optimisation Autoload** :
   - Exécution réussie de `composer dump-autoload -o`.
 
+#### Step 1.6 : Réalisation de la Vue "Élèves & Inscriptions" Conforme à la Maquette
+### Tâches réalisées
+- **Alignement des données PostgreSQL (`database/schema.sql`)** :
+  - Insertion des 5 élèves exactement identiques à la maquette (`Awa Fall`, `Mariama Ba`, `Cheikh Tidiane`, `Mouhamed Diop`, `Aïssatou Ndiaye`), leurs matricules, dates de naissance, responsables, et statuts (`INSCRIT`, `NON AFFECTE`, `EN ATTENTE`).
+  - Ajout de la propriété et colonne `niveau` dans l'entité `Classe` (`src/Entity/Classe.php`).
+- **Mise à jour du Repository (`src/Repository/InscriptionRepository.php`)** :
+  - Ajout de la sélection du niveau de classe `c.niveau AS niveauclasse`, tri par ID croissant (`ORDER BY i.id ASC`), et ajout de la méthode `getAnneeActive()`.
+- **Mise à jour du Contrôleur (`src/Controller/EleveController.php`)** :
+  - Transmission des données d'inscription et de l'année scolaire active à la vue HTML/PHP.
+- **Création de la Vue (`src/views/eleves/index.php`)** :
+  - Réalisation pixel-perfect avec Tailwind CSS et la typographie *Plus Jakarta Sans*.
+  - En-tête avec nom de l'établissement *ÉCOLE PRIMAIRE AL AMAL*, badge de l'année scolaire *2026-2027*, et profil *Mariama Faye (Administrateur d'établissement)*.
+  - Cartes d'action rapides (*Inscription*, *Réinscription*, *Transfert entrant*, *Transfert sortant*).
+  - Barre de recherche en temps réel et filtres dynamiques (par classe et par statut).
+  - Tableau interactif avec badges de statut colorés (*Inscrit*, *Non affecté*, *En attente*), initiales automatiques des élèves et fenêtres modales de détail et d'inscription.
+
+#### Step 1.7 : Filtrage Dynamique en Base de Données, Pagination
+### Tâches réalisées
+- **Peuplement et Insertion de 10 nouveaux élèves (`database/schema.sql`)** :
+  - Insertion de 10 nouveaux élèves (ID 6 à 15), 10 responsables légaux associés et 10 inscriptions (totalisant 15 élèves).
+  - Peuplement officiel de la table `statuts` (`INSCRIT`, `NON AFFECTE`, `EN ATTENTE`).
+  - Réalignement automatique des séquences PostgreSQL (`roles_id_seq`, `eleves_id_seq`, etc.).
+- **Nouveaux Repositories (`src/Repository/`)** :
+  - `ClasseRepository.php` : Récupération dynamique de toutes les classes enregistrées en base de données (`ClasseRepository::getAll()`).
+  - `StatutRepository.php` : Récupération dynamique de tous les statuts autorisés depuis la table `statuts` (`StatutRepository::getAll()`).
+- **Évolution de `InscriptionRepository.php`** :
+  - Implémentation de `countFiltered()` pour compter dynamiquement les enregistrements selon les critères combinés (`search`, `classe`, `statut`).
+  - Implémentation de `getFiltered()` avec pagination sécurisée (`LIMIT :limit OFFSET :offset`).
+- **Évolution du Contrôleur (`src/Controller/EleveController.php`)** :
+  - Réception et assainissement des filtres `GET` (`search`, `classe`, `statut`, `page`).
+  - Calcul dynamique de la pagination (5 élèves par page, calcul de `$totalPages`, `$startItem`, `$endItem`).
+  - Transmission des options de filtres issues de la BDD et des données paginées à la vue.
+
 ---
 
 ### Concepts POO Utilisés et Explications
+
 
 #### 1. Classes et Objets (Classes & Instanciation)
 - **Définition** : Une **classe** est un modèle (moule / blueprint) qui définit la structure, l'état et le comportement d'un concept métier. Un **objet** est une instance concrète de cette classe créée en mémoire avec le mot-clé `new`.
@@ -122,6 +156,32 @@ Développement d'une application de **Gestion de Notes** en **PHP Orienté Objet
 - **Définition** : Principe fondamental (Single Responsibility Principle) où chaque composant a un rôle unique et bien délimité.
 - **Dans le projet** :
   - **Entity** : Structure et intégrité des données métier.
-  - **Core** : Outils techniques réutilisables (Database, Router, SessionManager, Debug).
+  - **Core** : Outils techniques réutilisables (Database, Router, SessionManager, Debug, Controller).
   - **Repository** : Requêtage SQL, persistance et hydratation d'objets.
-  - **Controller** : Réception des paramètres, orchestration du flux et transmission.
+  - **Controller** : Réception des paramètres, orchestration du flux et transmission à la vue.
+  - **View** : Rendu de l'interface utilisateur sans logique métier.
+
+---
+
+#### Step 1.8 : Intégration du Contrôleur de Base Abstrait `renderView()` & Sélecteur Dynamique d'Éléments par Page
+### Tâches réalisées
+- **Création du Contrôleur de Base Abstrait (`src/Core/Controller.php`)** :
+  - Implémentation de la classe abstraite `App\Core\Controller`.
+  - Ajout de la méthode `protected function renderView(string $view, array $data = []): void` qui utilise `extract($data)` pour injecter les variables de manière sécurisée dans la portée de la vue PHP.
+- **Refactorisation de `EleveController.php` (`src/Controller/EleveController.php`)** :
+  - `EleveController` hérite désormais de `App\Core\Controller` (`extends Controller`).
+  - Remplacement de l'inclusion manuelle de fichier par l'appel expressif et standardisé `$this->renderView('eleves/index', [...])`.
+- **Amélioration du DTO `InscriptionFilter.php` (`src/Dto/InscriptionFilter.php`)** :
+  - Correction de l'extraction du paramètre `annee` dans `fromRequest()`.
+  - Prise en charge native et sécurisée de `perPage` et `per_page`.
+- **Sélecteur Dynamique du Nombre d'Éléments par Page (`src/views/eleves/index.php`)** :
+  - Remplacement de la valeur statique `5` dans `(Affichage de 1 à 5 sur 15 élève(s))` par un formulaire natif avec sélecteur `<select name="perPage">` (options `3`, `5`, `10`) et bouton de validation explicite `<button type="submit">OK</button>`, sans aucun JavaScript (`onchange`).
+  - Préservation transparente de tous les critères de recherche et filtres actifs (`search`, `classe`, `statut`, `annee`) sous forme de champs masqués (`<input type="hidden">`).
+  - Mise à jour du helper d'URL `$buildPageUrl` et du formulaire principal de filtrage pour conserver la valeur choisie de `perPage`.
+
+---
+
+#### 10. Héritage et Classe Abstraite (Abstract Base Controller Pattern)
+- **Définition** : L'**héritage** (`extends`) permet à une classe enfant de réutiliser et d'étendre les comportements définis dans une classe parente. Une **classe abstraite** (`abstract class`) sert de contrat et de socle commun sans pouvoir être instanciée directement.
+- **Dans le projet** : `App\Core\Controller` centralise la méthode `renderView()` pour tous les futurs contrôleurs de l'application, garantissant une uniformité totale du moteur de rendu MVC.
+

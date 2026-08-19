@@ -6,12 +6,14 @@ class Classe
 {
     private int $id;
     private string $nom;
+    private string $niveau = '';
     private Etablissement $etablissement;
 
-    public function __construct(string $nom, Etablissement $etablissement)
+    public function __construct(string $nom, Etablissement $etablissement, string $niveau = '')
     {
         $this->nom = $nom;
         $this->etablissement = $etablissement;
+        $this->niveau = $niveau;
     }
 
     public function getId(): int
@@ -22,6 +24,11 @@ class Classe
     public function getNom(): string
     {
         return $this->nom;
+    }
+
+    public function getNiveau(): string
+    {
+        return $this->niveau;
     }
 
     public function getEtablissement(): Etablissement
@@ -39,6 +46,11 @@ class Classe
         $this->nom = $nom;
     }
 
+    public function setNiveau(string $niveau): void
+    {
+        $this->niveau = $niveau;
+    }
+
     public function setEtablissement(Etablissement $etablissement): void
     {
         $this->etablissement = $etablissement;
@@ -51,9 +63,11 @@ class Classe
         }
 
         $nom = $obj->classe ?? $obj->nomclasse ?? $obj->nom ?? '';
+        $niveau = $obj->niveauclasse ?? $obj->niveau ?? '';
         $classe = new self(
             nom: $nom,
-            etablissement: Etablissement::toEntity($obj)
+            etablissement: Etablissement::toEntity($obj),
+            niveau: $niveau
         );
 
         if (isset($obj->classe_id)) {
@@ -67,3 +81,4 @@ class Classe
         return $classe;
     }
 }
+

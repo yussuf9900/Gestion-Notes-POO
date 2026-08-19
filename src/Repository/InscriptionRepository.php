@@ -3,12 +3,45 @@
 namespace App\Repository;
 
 use App\Core\Database;
+use App\Dto\InscriptionFilter;
 use App\Entity\Inscription;
+use App\Entity\Annescolaire;
 
 class InscriptionRepository
 {
-    public static function getAllInscriptionsAndEleves(int $idAnnee): array
+    public static function countFiltered(InscriptionFilter $filter): int
     {
+        $sql = "SELECT COUNT(i.id) AS total
+                FROM inscriptions i
+                INNER JOIN eleves e ON e.id = i.id_eleve
+                INNER JOIN responsables r ON r.id = e.id_responsable
+                INNER JOIN classes c ON c.id = i.id_classe
+                WHERE i.id_annee = :idAnnee";
+
+        $params = ["idAnnee" => $filter->idAnnee];
+
+        if ($filter->search !== null) {
+            $sql .= " AND (LOWER(e.nomcomplet) LIKE :search OR LOWER(e.matricule) LIKE :search OR LOWER(r.nom) LIKE :search OR LOWER(r.prenom) LIKE :search OR LOWER(r.numero) LIKE :search)";
+            $params["search"] = "%" . mb_strtolower(trim($filter->search), 'UTF-8') . "%";
+        }
+
+        if ($filter->classe !== null) {
+            $sql .= " AND c.nom = :classe";
+            $params["classe"] = trim($filter->classe);
+        }
+
+        if ($filter->statut !== null) {
+            $sql .= " AND i.statut = :statut";
+            $params["statut"] = trim($filter->statut);
+        }
+
+        $res = Database::executeQuery($sql, $params, true);
+        return $res ? (int)$res->total : 0;
+    }
+
+    public static function getFiltered(
+        InscriptionFilter $filter
+    ): array {
         $sql = "SELECT 
                     i.id AS inscription_id,
                     i.id AS id,
@@ -19,6 +52,7 @@ class InscriptionRepository
                     e.date_naissance,
                     c.id AS classe_id,
                     c.nom AS classe,
+                    c.niveau AS niveauclasse,
                     et.id AS etablissement_id,
                     et.nom AS nometablissement,
                     r.id AS responsable_id,
@@ -45,7 +79,26 @@ class InscriptionRepository
                 LEFT JOIN roles ro ON ro.id = u.role_id
                 WHERE i.id_annee = :idAnnee";
 
-        $resultats = Database::executeQuery($sql, ["idAnnee" => $idAnnee], false);
+        $params = ["idAnnee" => $filter->idAnnee];
+
+        if ($filter->search !== null) {
+            $sql .= " AND (LOWER(e.nomcomplet) LIKE :search OR LOWER(e.matricule) LIKE :search OR LOWER(r.nom) LIKE :search OR LOWER(r.prenom) LIKE :search OR LOWER(r.numero) LIKE :search)";
+            $params["search"] = "%" . mb_strtolower(trim($filter->search), 'UTF-8') . "%";
+        }
+
+        if ($filter->classe !== null) {
+            $sql .= " AND c.nom = :classe";
+            $params["classe"] = trim($filter->classe);
+        }
+
+        if ($filter->statut !== null) {
+            $sql .= " AND i.statut = :statut";
+            $params["statut"] = trim($filter->statut);
+        }
+
+        $sql .= " ORDER BY i.id ASC LIMIT " . (int)$filter->perPage . " OFFSET " . (int)$filter->getOffset();
+
+        $resultats = Database::executeQuery($sql, $params, false);
 
         $inscriptions = [];
         if (is_array($resultats)) {
@@ -56,4 +109,13 @@ class InscriptionRepository
 
         return $inscriptions;
     }
+
+    public static function getAnneeActive(): ?Annescolaire
+    {
+        $sql = "SELECT * FROM anneescolaires WHERE estactif = 1 LIMIT 1";
+        $res = Database::query($sql, true);
+        return $res ? Annescolaire::toEntity($res) : null;
+    }
 }
+
+

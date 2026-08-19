@@ -8,16 +8,15 @@ class Database
 
     private function __construct() {}
 
-    public static function getInstance(): \PDO
+    public static function getInstance(): \PDO | null
     {
         if (self::$instance === null) {
-            $host = getenv('DB_HOST') ?: 'localhost';
-            $port = getenv('DB_PORT') ?: '5433';
-            $dbname = getenv('DB_NAME') ?: 'gestion_note_v2';
-            $user = getenv('DB_USER') ?: 'ichigo';
-            $pass = getenv('DB_PASS') ?: '';
+            $host = 'localhost';
+            $port = '5433';
+            $dbname =  'gestion_note_v2';
+            $user =  'ichigo';
+            $pass = 'password';
 
-            // Tentative 1: via host/port
             try {
                 $dsn = "pgsql:host={$host};port={$port};dbname={$dbname}";
                 $pdo = new \PDO($dsn, $user, $pass ?: null, [
@@ -26,22 +25,8 @@ class Database
                 ]);
                 self::$instance = $pdo;
             } catch (\PDOException $e) {
-                // Tentative 2: via socket UNIX (courant sous Linux/PostgreSQL sans mot de passe)
-                try {
-                    $dsnSocket = "pgsql:host=/var/run/postgresql;port={$port};dbname={$dbname}";
-                    $pdo = new \PDO($dsnSocket, $user, null, [
-                        \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
-                        \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_OBJ,
-                    ]);
-                    self::$instance = $pdo;
-                } catch (\PDOException $e2) {
-                    error_log("Connexion PostgreSQL échouée : " . $e->getMessage() . " | " . $e2->getMessage());
-                    throw new \RuntimeException(
-                        "Erreur de connexion à la base de données PostgreSQL [{$dbname}] sur le port [{$port}] : " . $e->getMessage(),
-                        (int)$e->getCode(),
-                        $e
-                    );
-                }
+                return null;
+                
             }
         }
 
