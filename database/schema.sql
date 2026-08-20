@@ -1,6 +1,3 @@
--- Schema de la base de données & jeux de données de démonstration
--- Conforme au design et données de la maquette "Élèves & inscriptions"
-
 DROP TABLE IF EXISTS transfert CASCADE;
 DROP TABLE IF EXISTS inscriptions CASCADE;
 DROP TABLE IF EXISTS classes CASCADE;
@@ -12,13 +9,11 @@ DROP TABLE IF EXISTS utilisateurs CASCADE;
 DROP TABLE IF EXISTS roles CASCADE;
 DROP TABLE IF EXISTS statuts CASCADE;
 
--- 1. Table des rôles
 CREATE TABLE roles (
     id SERIAL PRIMARY KEY,
     nom VARCHAR(50) NOT NULL UNIQUE
 );
 
--- 2. Table des utilisateurs
 CREATE TABLE utilisateurs (
     id SERIAL PRIMARY KEY,
     nomComplet VARCHAR(100) NOT NULL,
@@ -27,38 +22,40 @@ CREATE TABLE utilisateurs (
     role_id INT REFERENCES roles(id) ON DELETE SET NULL
 );
 
--- 3. Table des responsables
 CREATE TABLE responsables (
     id SERIAL PRIMARY KEY,
     prenom VARCHAR(50) NOT NULL,
     nom VARCHAR(50) NOT NULL,
     numero VARCHAR(50) NOT NULL,
-    adresse VARCHAR(100) NOT NULL
+    adresse VARCHAR(100) NOT NULL,
+    email VARCHAR(100),
+    bourse VARCHAR(50) DEFAULT 'Aucune'
 );
 
--- 4. Table des élèves
 CREATE TABLE eleves (
     id SERIAL PRIMARY KEY,
     nomComplet VARCHAR(100) NOT NULL,
-    matricule VARCHAR(50) UNIQUE NOT NULL,
+    prenom VARCHAR(50),
+    nom VARCHAR(50),
+    sexe VARCHAR(10),
     date_naissance DATE,
+    lieu_naissance VARCHAR(100),
+    photo VARCHAR(255),
+    matricule VARCHAR(50) UNIQUE NOT NULL,
     id_responsable INT REFERENCES responsables(id) ON DELETE CASCADE
 );
 
--- 5. Table des années scolaires
 CREATE TABLE anneescolaires (
     id SERIAL PRIMARY KEY,
     annee VARCHAR(50) NOT NULL UNIQUE,
     estActif INT DEFAULT 0
 );
 
--- 6. Table des établissements
 CREATE TABLE etablissements (
     id SERIAL PRIMARY KEY,
     nom VARCHAR(100) NOT NULL UNIQUE
 );
 
--- 7. Table des classes
 CREATE TABLE classes (
     id SERIAL PRIMARY KEY,
     nom VARCHAR(50) NOT NULL,
@@ -67,13 +64,11 @@ CREATE TABLE classes (
     UNIQUE(nom, id_etablissement)
 );
 
--- 8. Table des statuts
 CREATE TABLE statuts (
     id SERIAL PRIMARY KEY,
     nom VARCHAR(50) NOT NULL UNIQUE
 );
 
--- 9. Table des inscriptions
 CREATE TABLE inscriptions (
     id SERIAL PRIMARY KEY,
     id_eleve INT REFERENCES eleves(id) ON DELETE CASCADE,
@@ -83,7 +78,16 @@ CREATE TABLE inscriptions (
     statut VARCHAR(30) DEFAULT 'EN ATTENTE' CHECK(statut IN ('EN ATTENTE', 'INSCRIT', 'NON AFFECTE'))
 );
 
--- 10. Table des transferts
+CREATE TABLE documents (
+    id SERIAL PRIMARY KEY,
+    id_eleve INT REFERENCES eleves(id) ON DELETE CASCADE,
+    type_document VARCHAR(50) NOT NULL,
+    nom_fichier VARCHAR(255) NOT NULL,
+    chemin_fichier VARCHAR(255) NOT NULL,
+    taille_octets INT DEFAULT 0,
+    date_upload TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE transfert (
     id SERIAL PRIMARY KEY,
     id_inscription INT REFERENCES inscriptions(id) ON DELETE CASCADE,
@@ -91,8 +95,6 @@ CREATE TABLE transfert (
     id_etablissement_entrant INT REFERENCES etablissements(id),
     statut VARCHAR(30) DEFAULT 'EN ATTENTE' CHECK(statut IN ('EN ATTENTE', 'INSCRIT', 'NON AFFECTE'))
 );
-
--- Données initiales issues de la photo
 
 INSERT INTO roles (id, nom) VALUES 
 (1, 'Administrateur d''établissement'), 
@@ -107,12 +109,17 @@ INSERT INTO anneescolaires (id, annee, estActif) VALUES
 (2, '2025-2026', 0);
 
 INSERT INTO etablissements (id, nom) VALUES 
-(1, 'Primaire Al Amal');
+(1, 'Primaire Al Amal'),
+(2, 'CEM Al Amal');
 
 INSERT INTO classes (id, nom, niveau, id_etablissement) VALUES 
 (1, 'CM2 A', 'CM2', 1),
 (2, 'CP A', 'CP', 1),
-(3, 'Non affecté', 'CI', 1);
+(3, 'Non affecté', 'CI', 1),
+(4, '6ème A', '6ème', 2),
+(5, '6ème B', '6ème', 2),
+(6, '5ème A', '5ème', 2),
+(7, 'Non affecté', '6ème', 2);
 
 INSERT INTO statuts (id, nom) VALUES 
 (1, 'INSCRIT'), 
@@ -170,7 +177,6 @@ INSERT INTO inscriptions (id, id_eleve, id_annee, id_classe, id_utilisateur, sta
 (14, 14, 1, 3, 1, 'NON AFFECTE'),
 (15, 15, 1, 1, 1, 'INSCRIT');
 
--- Réaligner les séquences PostgreSQL après les INSERT explicites
 SELECT setval('roles_id_seq', (SELECT MAX(id) FROM roles));
 SELECT setval('utilisateurs_id_seq', (SELECT MAX(id) FROM utilisateurs));
 SELECT setval('anneescolaires_id_seq', (SELECT MAX(id) FROM anneescolaires));
@@ -180,4 +186,3 @@ SELECT setval('statuts_id_seq', (SELECT MAX(id) FROM statuts));
 SELECT setval('responsables_id_seq', (SELECT MAX(id) FROM responsables));
 SELECT setval('eleves_id_seq', (SELECT MAX(id) FROM eleves));
 SELECT setval('inscriptions_id_seq', (SELECT MAX(id) FROM inscriptions));
-

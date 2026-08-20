@@ -185,3 +185,51 @@ Développement d'une application de **Gestion de Notes** en **PHP Orienté Objet
 - **Définition** : L'**héritage** (`extends`) permet à une classe enfant de réutiliser et d'étendre les comportements définis dans une classe parente. Une **classe abstraite** (`abstract class`) sert de contrat et de socle commun sans pouvoir être instanciée directement.
 - **Dans le projet** : `App\Core\Controller` centralise la méthode `renderView()` pour tous les futurs contrôleurs de l'application, garantissant une uniformité totale du moteur de rendu MVC.
 
+---
+
+## Date : 20 Août 2026
+
+#### Step 1.9 : Module d'Inscription Multi-étapes (100% PHP/HTML/CSS sans JS), Validateur & Gestion Documentaire par Dossier Élève
+
+### Tâches réalisées
+
+1. **Évolution du Schéma de la Base de Données (`database/schema.sql`)** :
+   - Mise à jour de la table `eleves` : ajout des colonnes `prenom`, `nom`, `sexe`, `lieu_naissance`, `photo`.
+   - Mise à jour de la table `responsables` : ajout des colonnes `email`, `bourse`.
+   - Création de la table `documents` : stockage des pièces justificatives avec clés étrangères (`id_eleve`), types (`extrait_naissance`, `certificat_medical`, `anciens_bulletins`, `photos_identite`), noms originaux et chemins d'accès web relatifs.
+   - Insertion de l'établissement `CEM Al Amal` et des classes correspondantes (`6ème A`, `6ème B`, `5ème A`, `Non affecté`).
+
+2. **Création du Validateur Métier (`src/Validator/InscriptionValidator.php`)** :
+   - Validation stricte des données étape par étape (`validateStep1`, `validateStep2`, `validateStep3`).
+   - Contrôle des formats : dates de naissance avec âges réalistes, numéros de téléphones sénégalais (`+221 7X XXX XX XX`, `7X XXX XX XX`), adresses email RFC.
+   - Contrôle des pièces jointes : types MIME réels (`finfo`), extensions autorisées (`.pdf`, `.jpg`, `.jpeg`, `.png`), taille maximale (5 Mo par fichier).
+   - Mode non-bloquant pour les documents manquants marqués comme « À fournir plus tard ».
+
+3. **Création du Service Documentaire (`src/Service/FileUploadService.php`)** :
+   - Organisation du stockage physique : création automatique d'un dossier dédié pour chaque élève `public/uploads/eleves/{matricule}/` (ex: `public/uploads/eleves/JE-26023/`).
+   - Gestion du staging temporaire de session et persistance sécurisée des pièces avec mise à jour des liaisons en base de données.
+
+4. **Évolution des Entités et Repositories POO** :
+   - `App\Entity\Eleve` : intégration des nouvelles propriétés et méthode `getInitiales()`.
+   - `App\Entity\Responsable` : intégration de l'email et de la bourse.
+   - `App\Entity\Document` : nouvelle entité représentant une pièce jointe d'un élève.
+   - `App\Repository\DocumentRepository` : persistance et requêtage des documents d'élèves.
+   - `App\Repository\EleveRepository` : méthode `genererMatricule()` calculant automatiquement le prochain matricule `JE-26XXX`, et méthode d'insertion `create()`.
+   - `App\Repository\ResponsableRepository` : persistance des responsables.
+   - `App\Repository\EtablissementRepository` : sélecteur d'établissements.
+   - `App\Repository\ClasseRepository` & `InscriptionRepository` : enrichissement des méthodes d'insertion et de recherche.
+
+5. **Noyau Technique & Contrôleur (`src/Core/Router.php`, `src/Controller/EleveController.php`)** :
+   - Prise en charge des requêtes HTTP `GET` et `POST` dans le routeur.
+   - Action `inscription()` : gestion d'affichage multi-étapes (`step=1|2|3|4`) avec pré-remplissage depuis `SessionManager`.
+   - Action `traiterInscription()` : pilotage des transitions `next_1`, `prev_2`, `next_2`, `prev_3`, `next_3`, `skip_3`, `prev_4`, `submit`, `cancel` 100% via requêtes POST natives.
+   - Transaction PDO sécurisée à l'étape finale avec création conjointe du responsable, de l'élève, du dossier sur disque, des documents et de l'inscription.
+
+6. **Vues Pixel-Perfect 100% PHP/HTML/CSS sans aucun JavaScript (`src/views/eleves/inscription.php`, `src/views/eleves/index.php`)** :
+   - **Étape 1 (Image 1)** : Identité de l'élève & Affectation scolaire (Établissement, Niveau, Classe).
+   - **Étape 2 (Image 2)** : Responsable légal (Nom, Téléphone, Email, Adresse, Bourse).
+   - **Étape 3 (Image 3)** : Téléversement des 4 justificatifs avec badges d'état (*• Fourni* / *• Manquant*) et bouton *Compléter plus tard*.
+   - **Étape 4 (Image 4)** : Fiche de synthèse avec initiales, badge *• Préinscription*, données complètes, alerte informative et bouton de validation finale *✓ Créer le dossier*.
+   - **Index** : Intégration des liens directs vers `/inscription?step=1` et bannière de notification Flash de succès.
+
+

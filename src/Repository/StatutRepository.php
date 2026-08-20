@@ -11,4 +11,3 @@ class StatutRepository
         return StatutInscription::values();
     }
 }
-

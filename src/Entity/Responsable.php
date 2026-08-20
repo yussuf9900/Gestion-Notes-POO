@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 class Responsable
@@ -8,12 +10,21 @@ class Responsable
     private string $nomcomplet;
     private string $telephone;
     private string $adresse = '';
+    private string $email = '';
+    private string $bourse = 'Aucune';
 
-    public function __construct(string $nomcomplet, string $telephone, string $adresse = '')
-    {
+    public function __construct(
+        string $nomcomplet,
+        string $telephone,
+        string $adresse = '',
+        string $email = '',
+        string $bourse = 'Aucune'
+    ) {
         $this->nomcomplet = $nomcomplet;
         $this->telephone = $telephone;
         $this->adresse = $adresse;
+        $this->email = $email;
+        $this->bourse = $bourse;
     }
 
     public function getId(): int
@@ -21,24 +32,14 @@ class Responsable
         return $this->id;
     }
 
-    public function getNomComplet(): string
-    {
-        return $this->nomcomplet;
-    }
-
-    public function getTelephone(): string
-    {
-        return $this->telephone;
-    }
-
-    public function getAdresse(): string
-    {
-        return $this->adresse;
-    }
-
     public function setId(int $id): void
     {
         $this->id = $id;
+    }
+
+    public function getNomComplet(): string
+    {
+        return $this->nomcomplet;
     }
 
     public function setNomComplet(string $nomcomplet): void
@@ -46,14 +47,44 @@ class Responsable
         $this->nomcomplet = $nomcomplet;
     }
 
+    public function getTelephone(): string
+    {
+        return $this->telephone;
+    }
+
     public function setTelephone(string $telephone): void
     {
         $this->telephone = $telephone;
     }
 
+    public function getAdresse(): string
+    {
+        return $this->adresse;
+    }
+
     public function setAdresse(string $adresse): void
     {
         $this->adresse = $adresse;
+    }
+
+    public function getEmail(): string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(string $email): void
+    {
+        $this->email = $email;
+    }
+
+    public function getBourse(): string
+    {
+        return $this->bourse;
+    }
+
+    public function setBourse(string $bourse): void
+    {
+        $this->bourse = $bourse;
     }
 
     public static function toEntity(\stdClass|array $obj): self
@@ -66,16 +97,20 @@ class Responsable
         $nom = $obj->nomresponsable ?? $obj->nom ?? '';
         $nomcomplet = trim($prenom . ' ' . $nom);
         if (empty($nomcomplet)) {
-            $nomcomplet = $obj->nomcomplet ?? '';
+            $nomcomplet = $obj->nomcomplet ?? $obj->responsable_nom ?? '';
         }
 
-        $telephone = $obj->numero ?? $obj->telephone ?? '';
-        $adresse = $obj->adresse ?? '';
+        $telephone = $obj->numero ?? $obj->telephone ?? $obj->responsable_telephone ?? '';
+        $adresse = $obj->adresse ?? $obj->responsable_adresse ?? '';
+        $email = $obj->email ?? $obj->responsable_email ?? '';
+        $bourse = $obj->bourse ?? 'Aucune';
 
         $responsable = new self(
             nomcomplet: $nomcomplet,
             telephone: $telephone,
-            adresse: $adresse
+            adresse: $adresse,
+            email: $email,
+            bourse: $bourse
         );
 
         if (isset($obj->responsable_id)) {

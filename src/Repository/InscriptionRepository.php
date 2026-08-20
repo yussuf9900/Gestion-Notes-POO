@@ -1,11 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Core\Database;
 use App\Dto\InscriptionFilter;
 use App\Entity\Inscription;
-use App\Entity\Annescolaire;
 
 class InscriptionRepository
 {
@@ -44,7 +45,7 @@ class InscriptionRepository
         $sql .= $whereSql;
 
         $res = Database::executeQuery($sql, $params, true);
-        return $res ? (int)$res->total : 0;
+        return $res ? (int) $res->total : 0;
     }
 
     public static function getFiltered(InscriptionFilter $filter): array
@@ -55,6 +56,11 @@ class InscriptionRepository
                     i.statut,
                     e.id AS eleve_id,
                     e.nomcomplet,
+                    e.prenom AS prenomeleve,
+                    e.nom AS nomeleve,
+                    e.sexe,
+                    e.lieu_naissance,
+                    e.photo,
                     e.matricule,
                     e.date_naissance,
                     c.id AS classe_id,
@@ -67,6 +73,8 @@ class InscriptionRepository
                     r.nom AS nomresponsable,
                     r.numero,
                     r.adresse,
+                    r.email,
+                    r.bourse,
                     an.id AS annee_id,
                     an.annee,
                     an.estactif,
@@ -87,26 +95,37 @@ class InscriptionRepository
 
         [$whereSql, $params] = self::buildWhereConditions($filter);
         $sql .= $whereSql;
-        $sql .= " ORDER BY i.id ASC LIMIT " . (int)$filter->perPage . " OFFSET " . (int)$filter->getOffset();
+        $sql .= " ORDER BY i.id ASC LIMIT " . (int) $filter->perPage . " OFFSET " . (int) $filter->getOffset();
 
         $resultats = Database::executeQuery($sql, $params, false);
 
         $inscriptions = [];
+
         if (is_array($resultats)) {
-            foreach ($resultats as $resultat) {
-                $inscriptions[] = Inscription::toEntity($resultat);
-            }
+            $inscriptions = array_map(
+                fn($resultat) => Inscription::toEntity($resultat),
+                $resultats
+            );
         }
 
         return $inscriptions;
     }
 
-    public static function getAnneeActive(): ?Annescolaire
+    public static function create(int $idEleve, int $idAnnee, int $idClasse, ?int $idUtilisateur = null, string $statut = 'EN ATTENTE'): int
     {
-        $sql = "SELECT * FROM anneescolaires WHERE estactif = 1 LIMIT 1";
-        $res = Database::query($sql, true);
-        return $res ? Annescolaire::toEntity($res) : null;
+        $sql = "INSERT INTO inscriptions (id_eleve, id_annee, id_classe, id_utilisateur, statut)
+                VALUES (:idEleve, :idAnnee, :idClasse, :idUtilisateur, :statut)";
+
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            'idEleve' => $idEleve,
+            'idAnnee' => $idAnnee,
+            'idClasse' => $idClasse,
+            'idUtilisateur' => $idUtilisateur ?: 1,
+            'statut' => $statut,
+        ]);
+
+        return (int)$pdo->lastInsertId();
     }
 }
-
-

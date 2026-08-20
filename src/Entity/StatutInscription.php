@@ -50,4 +50,3 @@ enum StatutInscription: string
         return self::tryFrom($formatted) ?? self::EN_ATTENTE;
     }
 }
-

@@ -9,9 +9,25 @@ class Router
     public function __construct()
     {
         $this->routes = [
-            '/' => [
-                'controller' => 'App\Controller\EleveController',
-                'action' => 'index'
+            'GET' => [
+                '/' => [
+                    'controller' => 'App\Controller\EleveController',
+                    'action' => 'index'
+                ],
+                '/eleves' => [
+                    'controller' => 'App\Controller\EleveController',
+                    'action' => 'index'
+                ],
+                '/inscription' => [
+                    'controller' => 'App\Controller\EleveController',
+                    'action' => 'inscription'
+                ]
+            ],
+            'POST' => [
+                '/inscription' => [
+                    'controller' => 'App\Controller\EleveController',
+                    'action' => 'traiterInscription'
+                ]
             ]
         ];
     }
@@ -19,14 +35,22 @@ class Router
     public function redirection(): void
     {
         $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-        if (!isset($this->routes[$uri])) {
-            http_response_code(404);
-            echo "Page introuvable";
-            exit;
+        $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+        if (!isset($this->routes[$method][$uri])) {
+            if (isset($this->routes['GET'][$uri])) {
+                $route = $this->routes['GET'][$uri];
+            } else {
+                http_response_code(404);
+                echo "Page introuvable";
+                exit;
+            }
+        } else {
+            $route = $this->routes[$method][$uri];
         }
 
-        $controllerClass = $this->routes[$uri]['controller'];
-        $action = $this->routes[$uri]['action'];
+        $controllerClass = $route['controller'];
+        $action = $route['action'];
 
         if (class_exists($controllerClass)) {
             $controllerInstance = new $controllerClass();
