@@ -6,10 +6,8 @@ namespace App\Core;
 
 abstract class Controller
 {
-    protected function renderView(string $view, array $data = []): void
+    protected function renderView(string $view, object $data): void
     {
-        extract($data);
-
         $viewPath = dirname(__DIR__) . '/views/' . $view . '.php';
         if (!file_exists($viewPath)) {
             $viewPath = dirname(__DIR__) . '/Views/' . $view . '.php';

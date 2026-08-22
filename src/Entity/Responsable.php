@@ -11,20 +11,17 @@ class Responsable
     private string $telephone;
     private string $adresse = '';
     private string $email = '';
-    private string $bourse = 'Aucune';
 
     public function __construct(
         string $nomcomplet,
         string $telephone,
         string $adresse = '',
-        string $email = '',
-        string $bourse = 'Aucune'
+        string $email = ''
     ) {
         $this->nomcomplet = $nomcomplet;
         $this->telephone = $telephone;
         $this->adresse = $adresse;
         $this->email = $email;
-        $this->bourse = $bourse;
     }
 
     public function getId(): int
@@ -77,16 +74,6 @@ class Responsable
         $this->email = $email;
     }
 
-    public function getBourse(): string
-    {
-        return $this->bourse;
-    }
-
-    public function setBourse(string $bourse): void
-    {
-        $this->bourse = $bourse;
-    }
-
     public static function toEntity(\stdClass|array $obj): self
     {
         if (is_array($obj)) {
@@ -103,14 +90,12 @@ class Responsable
         $telephone = $obj->numero ?? $obj->telephone ?? $obj->responsable_telephone ?? '';
         $adresse = $obj->adresse ?? $obj->responsable_adresse ?? '';
         $email = $obj->email ?? $obj->responsable_email ?? '';
-        $bourse = $obj->bourse ?? 'Aucune';
 
         $responsable = new self(
             nomcomplet: $nomcomplet,
             telephone: $telephone,
             adresse: $adresse,
-            email: $email,
-            bourse: $bourse
+            email: $email
         );
 
         if (isset($obj->responsable_id)) {

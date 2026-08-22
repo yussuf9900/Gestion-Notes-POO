@@ -4,223 +4,240 @@ declare(strict_types=1);
 
 namespace App\Validator;
 
-use App\Repository\EtablissementRepository;
+use App\Dto\InscriptionStep1Dto;
+use App\Dto\InscriptionStep2Dto;
+use App\Dto\InscriptionStep3FilesDto;
+use App\Dto\StagedFilesDto;
+use App\Dto\UploadedFileDto;
 use App\Repository\ClasseRepository;
+use App\Repository\EtablissementRepository;
+use App\Rule\AgeForNiveauRule;
+use App\Rule\AlphaRule;
+use App\Rule\DateFormatRule;
+use App\Rule\DocumentFileRule;
+use App\Rule\EmailRule;
+use App\Rule\ImageFileRule;
+use App\Rule\InListRule;
+use App\Rule\MinLengthRule;
+use App\Rule\NiveauForEtablissementRule;
+use App\Rule\PdfOrImageFileRule;
+use App\Rule\RequiredRule;
+use App\Rule\TelephoneRule;
+use App\Service\DocumentRequirementHelper;
 
 class InscriptionValidator
 {
-    private array $errors = [];
+    private static array $errors = [];
 
-    public function getErrors(): array
+    public static function getErrors(): array
     {
-        return $this->errors;
+        return self::$errors;
     }
 
-    public function hasErrors(): bool
+    public static function hasErrors(): bool
     {
-        return !empty($this->errors);
+        return !empty(self::$errors);
     }
 
-    public function getError(string $field): ?string
+    public static function getError(string $field): ?string
     {
-        return $this->errors[$field] ?? null;
+        return self::$errors[$field] ?? null;
     }
 
-    public function addError(string $field, string $message): void
+    public static function addError(string $field, string $message): void
     {
-        $this->errors[$field] = $message;
+        if (!isset(self::$errors[$field])) {
+            self::$errors[$field] = $message;
+        }
     }
 
-    
-    public function validateStep1(array $data): bool
+    public static function clearErrors(): void
     {
-        
-        $prenom = trim((string)($data['prenom'] ?? ''));
-        if (empty($prenom)) {
-            $this->addError('prenom', 'Le prénom de l\'élève est obligatoire.');
-        } elseif (mb_strlen($prenom, 'UTF-8') < 2) {
-            $this->addError('prenom', 'Le prénom doit comporter au moins 2 caractères.');
-        } elseif (!preg_match('/^[\p{L}\p{M}\s\-\'\.]+$/u', $prenom)) {
-            $this->addError('prenom', 'Le prénom contient des caractères non valides.');
+        self::$errors = [];
+    }
+
+    public static function validateStep1(InscriptionStep1Dto $dto, bool $clear = true): bool
+    {
+        if ($clear) {
+            self::clearErrors();
         }
 
-        
-        $nom = trim((string)($data['nom'] ?? ''));
-        if (empty($nom)) {
-            $this->addError('nom', 'Le nom de l\'élève est obligatoire.');
-        } elseif (mb_strlen($nom, 'UTF-8') < 2) {
-            $this->addError('nom', 'Le nom doit comporter au moins 2 caractères.');
-        } elseif (!preg_match('/^[\p{L}\p{M}\s\-\'\.]+$/u', $nom)) {
-            $this->addError('nom', 'Le nom contient des caractères non valides.');
+        $required = new RequiredRule();
+        $minLength2 = new MinLengthRule(2);
+        $alpha = new AlphaRule();
+
+        if (!$required->validate($dto->prenom)) {
+            self::addError('prenom', 'Le prénom de l\'élève est obligatoire.');
+        } elseif (!$minLength2->validate($dto->prenom)) {
+            self::addError('prenom', $minLength2->getMessage('prénom'));
+        } elseif (!$alpha->validate($dto->prenom)) {
+            self::addError('prenom', $alpha->getMessage('prénom'));
         }
 
-        
-        $sexe = trim((string)($data['sexe'] ?? ''));
-        $allowedSexe = ['Masculin', 'Féminin', 'M', 'F'];
-        if (empty($sexe)) {
-            $this->addError('sexe', 'Veuillez sélectionner le sexe.');
-        } elseif (!in_array($sexe, $allowedSexe, true)) {
-            $this->addError('sexe', 'Le sexe sélectionné est invalide.');
+        if (!$required->validate($dto->nom)) {
+            self::addError('nom', 'Le nom de l\'élève est obligatoire.');
+        } elseif (!$minLength2->validate($dto->nom)) {
+            self::addError('nom', $minLength2->getMessage('nom'));
+        } elseif (!$alpha->validate($dto->nom)) {
+            self::addError('nom', $alpha->getMessage('nom'));
         }
 
-        
-        $dateNaissance = trim((string)($data['date_naissance'] ?? ''));
-        if (empty($dateNaissance)) {
-            $this->addError('date_naissance', 'La date de naissance est obligatoire.');
+        $sexeRule = new InListRule(['Masculin', 'Féminin', 'M', 'F']);
+        if (!$required->validate($dto->sexe)) {
+            self::addError('sexe', 'Veuillez sélectionner le sexe.');
+        } elseif (!$sexeRule->validate($dto->sexe)) {
+            self::addError('sexe', 'Le sexe sélectionné est invalide.');
+        }
+
+        $dateRule = new DateFormatRule();
+        $dateValid = false;
+        if (!$required->validate($dto->dateNaissance)) {
+            self::addError('date_naissance', 'La date de naissance est obligatoire.');
+        } elseif (!$dateRule->validate($dto->dateNaissance)) {
+            self::addError('date_naissance', $dateRule->getMessage('date de naissance'));
         } else {
-            $d = \DateTime::createFromFormat('Y-m-d', $dateNaissance);
-            if (!$d || $d->format('Y-m-d') !== $dateNaissance) {
-                $this->addError('date_naissance', 'Le format de la date de naissance est invalide (AAAA-MM-JJ).');
+            $dateValid = true;
+        }
+
+        if (!$required->validate($dto->lieuNaissance)) {
+            self::addError('lieu_naissance', 'Le lieu de naissance est obligatoire.');
+        } elseif (!$minLength2->validate($dto->lieuNaissance)) {
+            self::addError('lieu_naissance', $minLength2->getMessage('lieu de naissance'));
+        }
+
+        $etab = null;
+        if ($dto->idEtablissement <= 0 || !($etab = EtablissementRepository::getById($dto->idEtablissement))) {
+            self::addError('id_etablissement', 'Veuillez sélectionner un établissement valide.');
+        }
+
+        $niveauRule = new NiveauForEtablissementRule($dto->idEtablissement);
+        if (!$required->validate($dto->niveau)) {
+            self::addError('niveau', 'Veuillez sélectionner un niveau.');
+        } elseif (!$niveauRule->validate($dto->niveau)) {
+            self::addError('niveau', $niveauRule->getMessage('niveau'));
+        }
+
+        if ($dateValid && !empty($dto->niveau) && !isset(self::$errors['date_naissance']) && !isset(self::$errors['niveau'])) {
+            $ageRule = new AgeForNiveauRule($dto->niveau);
+            if (!$ageRule->validate($dto->dateNaissance)) {
+                self::addError('date_naissance', $ageRule->getMessage('date de naissance'));
+            }
+        }
+
+        if ($dto->idClasse !== null && $dto->idClasse > 0) {
+            $classe = ClasseRepository::getById($dto->idClasse);
+            if (!$classe) {
+                self::addError('id_classe', 'La classe sélectionnée est invalide.');
+            } elseif ($dto->idEtablissement > 0 && $classe->getEtablissement()->getId() !== $dto->idEtablissement) {
+                self::addError('id_classe', 'La classe sélectionnée n\'appartient pas à l\'établissement choisi.');
+            } elseif (!empty($dto->niveau) && !empty($classe->getNiveau()) && !str_contains(mb_strtolower($classe->getNom(), 'UTF-8'), 'non affect') && $classe->getNiveau() !== $dto->niveau) {
+                self::addError('id_classe', "La classe sélectionnée (\"{$classe->getNom()}\") ne correspond pas au niveau choisi (\"{$dto->niveau}\").");
+            }
+        }
+
+        return !self::hasErrors();
+    }
+
+    public static function validateStep2(InscriptionStep2Dto $dto, bool $clear = true): bool
+    {
+        if ($clear) {
+            self::clearErrors();
+        }
+
+        $required = new RequiredRule();
+        $minLength3 = new MinLengthRule(3);
+
+        if (!$required->validate($dto->responsableNom)) {
+            self::addError('responsable_nom', 'Le nom complet du responsable est obligatoire.');
+        } elseif (!$minLength3->validate($dto->responsableNom)) {
+            self::addError('responsable_nom', $minLength3->getMessage('nom du responsable'));
+        }
+
+        $telRule = new TelephoneRule();
+        if (!$required->validate($dto->responsableTelephone)) {
+            self::addError('responsable_telephone', 'Le numéro de téléphone est obligatoire.');
+        } elseif (!$telRule->validate($dto->responsableTelephone)) {
+            self::addError('responsable_telephone', $telRule->getMessage('téléphone'));
+        }
+
+        if (!empty($dto->responsableEmail)) {
+            $emailRule = new EmailRule();
+            if (!$emailRule->validate($dto->responsableEmail)) {
+                self::addError('responsable_email', $emailRule->getMessage('email'));
+            }
+        }
+
+        $bourseRule = new InListRule([
+            'Aucune',
+            'Bourse entière',
+            'Demi-bourse',
+            'Tiers de bourse',
+            'Bourse entière (100%)',
+            'Demi-bourse (50%)',
+            'Tiers de bourse (33%)'
+        ]);
+        if (!empty($dto->bourse) && !$bourseRule->validate($dto->bourse)) {
+            self::addError('bourse', 'Le type de bourse sélectionné est invalide.');
+        }
+
+        return !self::hasErrors();
+    }
+
+    public static function validateStep3(InscriptionStep3FilesDto $filesDto, string $niveau, bool $clear = true): bool
+    {
+        if ($clear) {
+            self::clearErrors();
+        }
+
+        $docRule = new DocumentFileRule();
+        $imageRule = new ImageFileRule();
+        $pdfOrImageRule = new PdfOrImageFileRule();
+
+        $activeKeys = DocumentRequirementHelper::getActiveDocumentKeys($niveau);
+
+        foreach ($activeKeys as $key) {
+            $file = $filesDto->getFile($key);
+            if ($file === null || !$file->hasFile()) {
+                continue;
+            }
+
+            $fileArray = $file->toArray();
+            $definition = DocumentRequirementHelper::getDefinition($key);
+            $label = $definition ? $definition['label'] : $key;
+
+            if ($key === 'photos_identite') {
+                if (!$imageRule->validate($fileArray)) {
+                    self::addError($key, $imageRule->getMessage($label));
+                }
+            } elseif ($key === 'extrait_naissance') {
+                if (!$pdfOrImageRule->validate($fileArray)) {
+                    self::addError($key, $pdfOrImageRule->getMessage($label));
+                }
             } else {
-                $today = new \DateTime();
-                if ($d > $today) {
-                    $this->addError('date_naissance', 'La date de naissance ne peut pas être dans le futur.');
-                } else {
-                    $age = $today->diff($d)->y;
-                    if ($age < 2 || $age > 30) {
-                        $this->addError('date_naissance', 'L\'âge de l\'élève doit être compris entre 2 et 30 ans.');
-                    }
+                if (!$docRule->validate($fileArray)) {
+                    self::addError($key, $docRule->getMessage($label));
                 }
             }
         }
 
-        
-        $lieuNaissance = trim((string)($data['lieu_naissance'] ?? ''));
-        if (empty($lieuNaissance)) {
-            $this->addError('lieu_naissance', 'Le lieu de naissance est obligatoire.');
-        } elseif (mb_strlen($lieuNaissance, 'UTF-8') < 2) {
-            $this->addError('lieu_naissance', 'Le lieu de naissance doit comporter au moins 2 caractères.');
-        }
-
-        
-        $idEtablissement = (int)($data['id_etablissement'] ?? 0);
-        if ($idEtablissement <= 0) {
-            $this->addError('id_etablissement', 'Veuillez sélectionner un établissement valide.');
-        } else {
-            $etablissement = EtablissementRepository::getById($idEtablissement);
-            if (!$etablissement) {
-                $this->addError('id_etablissement', 'L\'établissement sélectionné n\'existe pas.');
-            }
-        }
-
-        
-        $niveau = trim((string)($data['niveau'] ?? ''));
-        if (empty($niveau)) {
-            $this->addError('niveau', 'Veuillez sélectionner un niveau.');
-        }
-
-        
-        if (!empty($data['id_classe'])) {
-            $idClasse = (int)$data['id_classe'];
-            if ($idClasse > 0) {
-                $classe = ClasseRepository::getById($idClasse);
-                if (!$classe) {
-                    $this->addError('id_classe', 'La classe sélectionnée est invalide.');
-                }
-            }
-        }
-
-        return !$this->hasErrors();
+        return !self::hasErrors();
     }
 
-    
-    public function validateStep2(array $data): bool
-    {
-        
-        $responsableNom = trim((string)($data['responsable_nom'] ?? ''));
-        if (empty($responsableNom)) {
-            $this->addError('responsable_nom', 'Le nom complet du responsable est obligatoire.');
-        } elseif (mb_strlen($responsableNom, 'UTF-8') < 3) {
-            $this->addError('responsable_nom', 'Le nom du responsable doit comporter au moins 3 caractères.');
+    public static function validateAll(
+        InscriptionStep1Dto $step1,
+        InscriptionStep2Dto $step2,
+        ?InscriptionStep3FilesDto $filesDto = null,
+        ?StagedFilesDto $stagedFiles = null,
+        string $niveau = ''
+    ): bool {
+        self::clearErrors();
+        self::validateStep1($step1, false);
+        self::validateStep2($step2, false);
+
+        if ($filesDto !== null && !empty($niveau)) {
+            self::validateStep3($filesDto, $niveau, false);
         }
 
-        
-        $telephone = trim((string)($data['responsable_telephone'] ?? ''));
-        if (empty($telephone)) {
-            $this->addError('responsable_telephone', 'Le numéro de téléphone est obligatoire.');
-        } else {
-            
-            $cleanTel = preg_replace('/[\s\-\.\(\)]/', '', $telephone);
-            
-            if (!preg_match('/^(\+221|00221)?(7[05678]|33)[0-9]{7}$/', $cleanTel)) {
-                $this->addError('responsable_telephone', 'Numéro de téléphone sénégalais invalide (ex: +221 77 000 00 00 ou 77 123 45 67).');
-            }
-        }
-
-        
-        $email = trim((string)($data['responsable_email'] ?? ''));
-        if (!empty($email)) {
-            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $this->addError('responsable_email', 'L\'adresse email saisie est invalide.');
-            }
-        }
-
-        
-        
-        $bourse = trim((string)($data['bourse'] ?? 'Aucune'));
-        $allowedBourses = ['Aucune', 'Bourse entière', 'Demi-bourse', 'Tiers de bourse', 'Bourse entière (100%)', 'Demi-bourse (50%)', 'Tiers de bourse (33%)'];
-        if (!empty($bourse) && !in_array($bourse, $allowedBourses, true)) {
-            $this->addError('bourse', 'Le type de bourse sélectionné est invalide.');
-        }
-
-        return !$this->hasErrors();
-    }
-
-    
-    public function validateStep3(array $files): bool
-    {
-        $maxSizeBytes = 5 * 1024 * 1024; 
-        $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
-        $allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png'];
-
-        $documentFields = [
-            'extrait_naissance' => 'Extrait de naissance',
-            'certificat_medical' => 'Certificat médical',
-            'anciens_bulletins' => 'Anciens bulletins',
-            'photos_identite'   => 'Photos d\'identité'
-        ];
-
-        foreach ($documentFields as $field => $label) {
-            if (!isset($files[$field]) || !is_array($files[$field])) {
-                continue;
-            }
-
-            $file = $files[$field];
-            $errorCode = $file['error'] ?? UPLOAD_ERR_NO_FILE;
-
-            
-            if ($errorCode === UPLOAD_ERR_NO_FILE) {
-                continue;
-            }
-
-            if ($errorCode !== UPLOAD_ERR_OK) {
-                $this->addError($field, "Erreur lors du téléversement du document : {$label}.");
-                continue;
-            }
-
-            
-            if ($file['size'] > $maxSizeBytes) {
-                $this->addError($field, "Le document {$label} dépasse la taille maximale autorisée de 5 Mo.");
-                continue;
-            }
-
-            
-            $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-            if (!in_array($extension, $allowedExtensions, true)) {
-                $this->addError($field, "Format non autorisé pour {$label}. Formats acceptés : PDF, JPG, PNG.");
-                continue;
-            }
-
-            
-            if (!empty($file['tmp_name']) && file_exists($file['tmp_name'])) {
-                $finfo = new \finfo(FILEINFO_MIME_TYPE);
-                $mime = $finfo->file($file['tmp_name']);
-                if (!in_array($mime, $allowedMimes, true)) {
-                    $this->addError($field, "Type de fichier invalide pour {$label}. Formats acceptés : PDF, JPG, PNG.");
-                }
-            }
-        }
-
-        return !$this->hasErrors();
+        return !self::hasErrors();
     }
 }

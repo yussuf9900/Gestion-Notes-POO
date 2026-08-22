@@ -54,7 +54,7 @@ class EleveRepository
     public static function getById(int $id): ?Eleve
     {
         $sql = "SELECT e.id, e.id AS eleve_id, e.nomcomplet, e.prenom, e.nom, e.sexe, e.date_naissance, e.lieu_naissance, e.photo, e.matricule,
-                       r.id AS responsable_id, r.prenom AS prenomresponsable, r.nom AS nomresponsable, r.numero, r.adresse, r.email, r.bourse
+                       r.id AS responsable_id, r.prenom AS prenomresponsable, r.nom AS nomresponsable, r.numero, r.adresse, r.email
                 FROM eleves e
                 LEFT JOIN responsables r ON r.id = e.id_responsable
                 WHERE e.id = :id

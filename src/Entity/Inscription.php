@@ -10,19 +10,22 @@ class Inscription
     private Annescolaire $annescolaire;
     private Utilisateur $utilisateur;
     private StatutInscription $statut;
+    private string $bourse = 'Aucune';
 
     public function __construct(
         Eleve $eleve,
         Classe $classe,
         Annescolaire $annescolaire,
         Utilisateur $utilisateur,
-        StatutInscription $statut = StatutInscription::EN_ATTENTE
+        StatutInscription $statut = StatutInscription::EN_ATTENTE,
+        string $bourse = 'Aucune'
     ) {
         $this->eleve = $eleve;
         $this->classe = $classe;
         $this->annescolaire = $annescolaire;
         $this->utilisateur = $utilisateur;
         $this->statut = $statut;
+        $this->bourse = $bourse;
     }
 
     public function getId(): int
@@ -55,6 +58,11 @@ class Inscription
         return $this->statut;
     }
 
+    public function getBourse(): string
+    {
+        return $this->bourse;
+    }
+
     public function setId(int $id): void
     {
         $this->id = $id;
@@ -85,6 +93,11 @@ class Inscription
         $this->statut = $statut;
     }
 
+    public function setBourse(string $bourse): void
+    {
+        $this->bourse = $bourse;
+    }
+
     public static function toEntity(\stdClass|array $obj): self
     {
         if (is_array($obj)) {
@@ -96,7 +109,8 @@ class Inscription
             classe: Classe::toEntity($obj),
             annescolaire: Annescolaire::toEntity($obj),
             utilisateur: Utilisateur::toEntity($obj),
-            statut: StatutInscription::fromValue($obj->statut ?? null)
+            statut: StatutInscription::fromValue($obj->statut ?? null),
+            bourse: $obj->bourse ?? 'Aucune'
         );
 
         if (isset($obj->inscription_id)) {

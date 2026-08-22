@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core;
 
 class Router
@@ -11,21 +13,21 @@ class Router
         $this->routes = [
             'GET' => [
                 '/' => [
-                    'controller' => 'App\Controller\EleveController',
+                    'controller' => 'App\Controller\EtablissementController',
                     'action' => 'index'
                 ],
                 '/eleves' => [
-                    'controller' => 'App\Controller\EleveController',
+                    'controller' => 'App\Controller\EtablissementController',
                     'action' => 'index'
                 ],
                 '/inscription' => [
-                    'controller' => 'App\Controller\EleveController',
+                    'controller' => 'App\Controller\EtablissementController',
                     'action' => 'inscription'
                 ]
             ],
             'POST' => [
                 '/inscription' => [
-                    'controller' => 'App\Controller\EleveController',
+                    'controller' => 'App\Controller\EtablissementController',
                     'action' => 'traiterInscription'
                 ]
             ]
@@ -34,8 +36,9 @@ class Router
 
     public function redirection(): void
     {
-        $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-        $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+        $request = Request::fromGlobals();
+        $uri = parse_url($request->getUri(), PHP_URL_PATH) ?? '/';
+        $method = $request->getMethod();
 
         if (!isset($this->routes[$method][$uri])) {
             if (isset($this->routes['GET'][$uri])) {
@@ -56,7 +59,7 @@ class Router
             $controllerInstance = new $controllerClass();
 
             if (method_exists($controllerInstance, $action)) {
-                $controllerInstance->$action();
+                $controllerInstance->$action($request);
             } else {
                 http_response_code(500);
                 echo "Erreur : La méthode '$action' est introuvable.";

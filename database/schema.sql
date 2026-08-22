@@ -28,8 +28,7 @@ CREATE TABLE responsables (
     nom VARCHAR(50) NOT NULL,
     numero VARCHAR(50) NOT NULL,
     adresse VARCHAR(100) NOT NULL,
-    email VARCHAR(100),
-    bourse VARCHAR(50) DEFAULT 'Aucune'
+    email VARCHAR(100)
 );
 
 CREATE TABLE eleves (
@@ -75,7 +74,8 @@ CREATE TABLE inscriptions (
     id_annee INT REFERENCES anneescolaires(id) ON DELETE CASCADE,
     id_classe INT REFERENCES classes(id) ON DELETE CASCADE,
     id_utilisateur INT REFERENCES utilisateurs(id) ON DELETE SET NULL,
-    statut VARCHAR(30) DEFAULT 'EN ATTENTE' CHECK(statut IN ('EN ATTENTE', 'INSCRIT', 'NON AFFECTE'))
+    statut VARCHAR(30) DEFAULT 'EN ATTENTE' CHECK(statut IN ('EN ATTENTE', 'INSCRIT', 'NON AFFECTE')),
+    bourse VARCHAR(50) DEFAULT 'Aucune'
 );
 
 CREATE TABLE documents (
@@ -160,22 +160,22 @@ INSERT INTO eleves (id, nomComplet, matricule, date_naissance, id_responsable) V
 (14, 'Modou Fall', 'JE-26021', '2019-10-30', 14),
 (15, 'Nogaye Dieng', 'JE-26022', '2016-07-17', 15);
 
-INSERT INTO inscriptions (id, id_eleve, id_annee, id_classe, id_utilisateur, statut) VALUES 
-(1, 1, 1, 1, 1, 'INSCRIT'),
-(2, 2, 1, 1, 1, 'INSCRIT'),
-(3, 3, 1, 2, 1, 'INSCRIT'),
-(4, 4, 1, 3, 1, 'NON AFFECTE'),
-(5, 5, 1, 3, 1, 'EN ATTENTE'),
-(6, 6, 1, 1, 1, 'INSCRIT'),
-(7, 7, 1, 2, 1, 'INSCRIT'),
-(8, 8, 1, 3, 1, 'NON AFFECTE'),
-(9, 9, 1, 1, 1, 'INSCRIT'),
-(10, 10, 1, 3, 1, 'EN ATTENTE'),
-(11, 11, 1, 2, 1, 'INSCRIT'),
-(12, 12, 1, 1, 1, 'INSCRIT'),
-(13, 13, 1, 2, 1, 'EN ATTENTE'),
-(14, 14, 1, 3, 1, 'NON AFFECTE'),
-(15, 15, 1, 1, 1, 'INSCRIT');
+INSERT INTO inscriptions (id, id_eleve, id_annee, id_classe, id_utilisateur, statut, bourse) VALUES 
+(1, 1, 1, 1, 1, 'INSCRIT', 'Aucune'),
+(2, 2, 1, 1, 1, 'INSCRIT', 'Aucune'),
+(3, 3, 1, 2, 1, 'INSCRIT', 'Aucune'),
+(4, 4, 1, 3, 1, 'NON AFFECTE', 'Aucune'),
+(5, 5, 1, 3, 1, 'EN ATTENTE', 'Aucune'),
+(6, 6, 1, 1, 1, 'INSCRIT', 'Aucune'),
+(7, 7, 1, 2, 1, 'INSCRIT', 'Aucune'),
+(8, 8, 1, 3, 1, 'NON AFFECTE', 'Aucune'),
+(9, 9, 1, 1, 1, 'INSCRIT', 'Aucune'),
+(10, 10, 1, 3, 1, 'EN ATTENTE', 'Aucune'),
+(11, 11, 1, 2, 1, 'INSCRIT', 'Aucune'),
+(12, 12, 1, 1, 1, 'INSCRIT', 'Aucune'),
+(13, 13, 1, 2, 1, 'EN ATTENTE', 'Aucune'),
+(14, 14, 1, 3, 1, 'NON AFFECTE', 'Aucune'),
+(15, 15, 1, 1, 1, 'INSCRIT', 'Aucune');
 
 SELECT setval('roles_id_seq', (SELECT MAX(id) FROM roles));
 SELECT setval('utilisateurs_id_seq', (SELECT MAX(id) FROM utilisateurs));

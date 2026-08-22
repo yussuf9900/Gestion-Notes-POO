@@ -16,8 +16,8 @@ class ResponsableRepository
         $prenom = $parts[0] ?? '';
         $nom = $parts[1] ?? ($parts[0] ?? '');
 
-        $sql = "INSERT INTO responsables (prenom, nom, numero, adresse, email, bourse)
-                VALUES (:prenom, :nom, :numero, :adresse, :email, :bourse)";
+        $sql = "INSERT INTO responsables (prenom, nom, numero, adresse, email)
+                VALUES (:prenom, :nom, :numero, :adresse, :email)";
 
         $pdo = Database::getInstance();
         $stmt = $pdo->prepare($sql);
@@ -27,7 +27,6 @@ class ResponsableRepository
             'numero' => $responsable->getTelephone(),
             'adresse' => $responsable->getAdresse(),
             'email' => $responsable->getEmail(),
-            'bourse' => $responsable->getBourse() ?: 'Aucune',
         ]);
 
         $id = (int)$pdo->lastInsertId();
@@ -37,8 +36,56 @@ class ResponsableRepository
 
     public static function getById(int $id): ?Responsable
     {
-        $sql = "SELECT id, prenom, nom, numero, adresse, email, bourse FROM responsables WHERE id = :id LIMIT 1";
+        $sql = "SELECT id, prenom, nom, numero, adresse, email FROM responsables WHERE id = :id LIMIT 1";
         $row = Database::executeQuery($sql, ['id' => $id], true);
         return $row ? Responsable::toEntity($row) : null;
+    }
+
+    public static function findByTelephone(string $telephone): ?Responsable
+    {
+        $cleanTel = preg_replace('/[^0-9]/', '', $telephone);
+        if (empty($cleanTel)) {
+            return null;
+        }
+
+        $rawTel = trim($telephone);
+        $last9 = '%' . substr($cleanTel, -9);
+
+        $sql = "SELECT id, prenom, nom, numero, adresse, email
+                FROM responsables
+                WHERE REGEXP_REPLACE(numero, '[^0-9]', '', 'g') = :cleanTel
+                   OR numero = :rawTel
+                   OR (LENGTH(:cleanTel) >= 9 AND REGEXP_REPLACE(numero, '[^0-9]', '', 'g') LIKE :last9)
+                LIMIT 1";
+
+        $row = Database::executeQuery($sql, [
+            'cleanTel' => $cleanTel,
+            'rawTel' => $rawTel,
+            'last9' => $last9,
+        ], true);
+
+        return $row ? Responsable::toEntity($row) : null;
+    }
+
+    public static function updateContactInfo(int $id, ?string $adresse = null, ?string $email = null): void
+    {
+        $pdo = Database::getInstance();
+        $updates = [];
+        $params = ['id' => $id];
+
+        if (!empty($adresse)) {
+            $updates[] = "adresse = :adresse";
+            $params['adresse'] = $adresse;
+        }
+        if (!empty($email)) {
+            $updates[] = "email = :email";
+            $params['email'] = $email;
+        }
+
+        if (!empty($updates)) {
+            $sql = "UPDATE responsables SET " . implode(', ', $updates) . " WHERE id = :id";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+        }
     }
 }

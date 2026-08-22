@@ -74,7 +74,7 @@ class InscriptionRepository
                     r.numero,
                     r.adresse,
                     r.email,
-                    r.bourse,
+                    i.bourse,
                     an.id AS annee_id,
                     an.annee,
                     an.estactif,
@@ -95,7 +95,7 @@ class InscriptionRepository
 
         [$whereSql, $params] = self::buildWhereConditions($filter);
         $sql .= $whereSql;
-        $sql .= " ORDER BY i.id ASC LIMIT " . (int) $filter->perPage . " OFFSET " . (int) $filter->getOffset();
+        $sql .= " ORDER BY i.id DESC LIMIT " . (int) $filter->perPage . " OFFSET " . (int) $filter->getOffset();
 
         $resultats = Database::executeQuery($sql, $params, false);
 
@@ -111,10 +111,10 @@ class InscriptionRepository
         return $inscriptions;
     }
 
-    public static function create(int $idEleve, int $idAnnee, int $idClasse, ?int $idUtilisateur = null, string $statut = 'EN ATTENTE'): int
+    public static function create(int $idEleve, int $idAnnee, int $idClasse, ?int $idUtilisateur = null, string $statut = 'EN ATTENTE', string $bourse = 'Aucune'): int
     {
-        $sql = "INSERT INTO inscriptions (id_eleve, id_annee, id_classe, id_utilisateur, statut)
-                VALUES (:idEleve, :idAnnee, :idClasse, :idUtilisateur, :statut)";
+        $sql = "INSERT INTO inscriptions (id_eleve, id_annee, id_classe, id_utilisateur, statut, bourse)
+                VALUES (:idEleve, :idAnnee, :idClasse, :idUtilisateur, :statut, :bourse)";
 
         $pdo = Database::getInstance();
         $stmt = $pdo->prepare($sql);
@@ -124,6 +124,7 @@ class InscriptionRepository
             'idClasse' => $idClasse,
             'idUtilisateur' => $idUtilisateur ?: 1,
             'statut' => $statut,
+            'bourse' => $bourse ?: 'Aucune',
         ]);
 
         return (int)$pdo->lastInsertId();

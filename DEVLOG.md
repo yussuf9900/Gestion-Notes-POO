@@ -232,4 +232,82 @@ Développement d'une application de **Gestion de Notes** en **PHP Orienté Objet
    - **Étape 4 (Image 4)** : Fiche de synthèse avec initiales, badge *• Préinscription*, données complètes, alerte informative et bouton de validation finale *✓ Créer le dossier*.
    - **Index** : Intégration des liens directs vers `/inscription?step=1` et bannière de notification Flash de succès.
 
+---
 
+#### Step 1.10 : Refactorisation InscriptionValidator Statique, Bourse dans Inscription, Déduplication Responsable & Cache Année Active
+
+### Tâches réalisées
+
+1. **Refactorisation Statique de `InscriptionValidator` (`src/Validator/InscriptionValidator.php`)** :
+   - Remplacement complet des méthodes d'instance par des méthodes statiques : `validateStep1()`, `validateStep2()`, `validateStep3()`, `validateAll()`, `getErrors()`, `hasErrors()`, `getError()`, `addError()`, `clearErrors()`.
+   - Utilisation directe dans `EtablissementController` sans instanciation `new InscriptionValidator()`.
+
+2. **Déplacement de la colonne `bourse` vers la table `inscriptions`** :
+   - **BDD (`database/schema.sql` et PostgreSQL)** : Migration de la colonne `bourse` de la table `responsables` vers `inscriptions`.
+   - **Entités (`src/Entity/`)** : Suppression de `bourse` dans `Responsable.php` et ajout dans `Inscription.php` (constructeur, getter, setter, `toEntity()`).
+   - **Repositories (`src/Repository/`)** : Adaptation de `ResponsableRepository` (retrait de bourse) et `InscriptionRepository` (sélection `i.bourse` et insertion dans `create()`).
+   - **Vues (`src/views/eleves/`)** : Lecture de `$inscription->getBourse()` dans la modale de détails (`index.php`) et affichage de la bourse dans la fiche de synthèse (`inscription.php`).
+
+3. **Déduplication et Réutilisation Intelligente du Responsable (`src/Repository/ResponsableRepository.php`)** :
+   - Ajout de la méthode `ResponsableRepository::findByTelephone(string $telephone)` avec recherche normalisée (insensible aux espaces, tirets et indicatifs).
+   - Dans le contrôleur : réutilisation de l'ID du responsable existant lorsqu'un parent a plusieurs enfants à inscrire, avec mise à jour des coordonnées manquantes via `updateContactInfo()`.
+
+4. **Mise en Cache Session de l'Année Scolaire Active (`src/Repository/AnneeRepository.php`)** :
+   - Lecture prioritaire depuis `SessionManager::getData('annee_active')` avant toute exécution de requête SQL, éliminant les requêtes redondantes.
+
+5. **Délégation 100% de la Validation à PHP (`src/views/eleves/inscription.php`)** :
+   - Suppression des attributs HTML `required` sur les champs des étapes 1 et 2 pour confier l'intégralité du contrôle des formulaires au validateur PHP et afficher les messages d'erreurs contextualisés.
+
+---
+
+#### Step 1.11 : Architecture `src/Rule/` Anti-DRY, Contrôle Fichiers & Âges, et Transaction Atomique Globale
+
+### Tâches réalisées
+
+1. **Création du Module `src/Rule/` (`App\Rule\*`)** :
+   - Mise en place d'une architecture modulaire orientée objet avec `RuleInterface` pour centraliser et réutiliser l'ensemble des règles de validation :
+     - `RuleInterface` : contrat standard (`validate()`, `getMessage()`).
+     - `RequiredRule` : vérification des champs non vides.
+     - `MinLengthRule` : vérification de la longueur minimale en UTF-8.
+     - `AlphaRule` : validation des chaînes alphabétiques avec gestion des accents, tirets et apostrophes.
+     - `TelephoneRule` : validation normalisée des numéros sénégalais (+221, 7x, 33).
+     - `EmailRule` : validation du format de l'adresse email.
+     - `DateFormatRule` : validation du format de date AAAA-MM-JJ et rejet des dates futures.
+     - `AgeForNiveauRule` : contrôle de l'âge de l'élève par rapport à la grille officielle (`CI` à `Terminale`).
+     - `InListRule` : validation d'appartenance à une liste autorisée (sexe, bourse, niveau).
+     - `DocumentFileRule` : contrôle multi-formats pour les pièces administratives (PDF, DOC, DOCX, ODT, RTF, TXT) avec vérification de taille (5 Mo max) et du type MIME réel.
+     - `ImageFileRule` : contrôle strict pour les photos d'identité (JPG, PNG, WEBP) avec vérification de taille et du type MIME réel (rejet systématique des documents).
+
+2. **Refactorisation de `InscriptionValidator` (`src/Validator/InscriptionValidator.php`)** :
+   - Réduction drastique des répétitions de code (100% DRY) en déléguant chaque règle aux classes du namespace `App\Rule`.
+
+3. **Transaction PDO Atomique & Nettoyage Disque (`src/Controller/EtablissementController.php` & `src/Service/FileUploadService.php`)** :
+   - Encapsulation des 4 étapes d'inscription dans une transaction PDO globale.
+   - Ajout de `FileUploadService::cleanupEleveFiles()` pour nettoyer automatiquement les dossiers et fichiers sur le disque en cas de rollback lors d'une erreur.
+
+4. **Conformité Stricte aux Directives** :
+   - 0 commentaire dans le code produit.
+
+---
+
+#### Step 1.12 : Contrôle Établissement/Niveau & Affichage avec Désactivation des Pièces Justificatives
+
+### Tâches réalisées
+
+1. **Contrôle Établissement et Niveaux (`src/Entity/Etablissement.php` & `src/Rule/NiveauForEtablissementRule.php`)** :
+   - Définition des niveaux autorisés par type d'établissement :
+     - Primaire : `CI`, `CP`, `CE1`, `CE2`, `CM1`, `CM2`.
+     - CEM : `6ème`, `5ème`, `4ème`, `3ème`.
+   - Création de la règle métier `NiveauForEtablissementRule` (`App\Rule\NiveauForEtablissementRule`) vérifiant que le niveau choisi correspond aux niveaux dispensés par l'établissement.
+   - Intégration dans `InscriptionValidator::validateStep1()` avec contrôle d'appartenance de la classe à l'établissement choisi.
+   - Synchronisation dynamique dans la vue `step_1_identite.php` pour filtrer instantanément les niveaux et classes dès le changement d'établissement.
+
+2. **Affichage et Désactivation des Pièces Justificatives (`src/Service/DocumentRequirementHelper.php`, `src/Dto/View/DocumentItemViewDto.php`, `src/views/eleves/steps/step_3_justificatifs.php`)** :
+   - Maintien des 4 cartes de pièces justificatives toujours visibles à l'étape 3 (`Extrait de naissance`, `Certificat médical`, `Anciens bulletins`, `Photos d'identité`).
+   - Désactivation visuelle et fonctionnelle (carte grisée, badge *Non requis*, motif informatif, input file `disabled`) pour les pièces non applicables au niveau (ex: *Anciens bulletins* pour le *CI*).
+   - Prise en charge dans `DocumentItemViewDto` (`isDisabled`, `disabledReason`, `requiredAttr`) et adaptation de `validateStep3()` et `FileUploadService` pour ne valider et persister que les pièces actives.
+
+3. **Prise en charge PDF & Image pour l'Extrait de Naissance (`src/Rule/PdfOrImageFileRule.php` & `src/Validator/InscriptionValidator.php`)** :
+   - Création de la règle `PdfOrImageFileRule` (`App\Rule\PdfOrImageFileRule`) acceptant les fichiers `.pdf`, `.jpg`, `.jpeg`, `.png`, `.webp` avec contrôle strict des types MIME réels (`application/pdf`, `image/*`) et de la taille maximale (5 Mo).
+   - Application spécifique sur `extrait_naissance` dans `InscriptionValidator::validateStep3()`.
+   - Mise à jour de la description et de l'attribut HTML `accept` dans `DocumentRequirementHelper` et de l'aide contextuelle dans la vue `step_3_justificatifs.php`.

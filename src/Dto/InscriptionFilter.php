@@ -4,31 +4,41 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
-class InscriptionFilter{
+use App\Core\Request;
+
+class InscriptionFilter
+{
     public function __construct(
         public int $idAnnee,
         public ?string $search = null,
         public ?string $classe = null,
-        public ?string $statut  = null,
-        public int $page = 1, 
+        public ?string $statut = null,
+        public int $page = 1,
         public int $perPage = 5
-    ){
+    ) {
         $this->page = max(1, $this->page);
         $this->perPage = max(1, $this->perPage);
     }
 
-    public static function fromRequest(array $query, int $defaultAnnee = 1): self 
+    public static function fromRequest(Request $request, int $defaultAnnee = 1): self
     {
-        $idAnnee = isset($query['annee']) && is_numeric($query['annee']) ? (int)$query['annee'] : $defaultAnnee;
+        $anneeVal = $request->query('annee');
+        $idAnnee = (isset($anneeVal) && is_numeric($anneeVal)) ? (int)$anneeVal : $defaultAnnee;
 
-        $search = !empty($query['search']) ? trim((string)$query['search']) : null;
-        $classe = !empty($query['classe']) ? trim((string)$query['classe']) : null;
-        $statut = !empty($query['statut']) ? trim((string)$query['statut']) : null;
+        $searchVal = $request->query('search');
+        $search = (!empty($searchVal) && is_string($searchVal)) ? trim($searchVal) : null;
 
-        $page = isset($query['page']) && is_numeric($query['page']) ? max(1, (int)$query['page']) : 1;
-        $perPage = isset($query['perPage']) && is_numeric($query['perPage'])
-            ? max(1, (int)$query['perPage'])
-            : (isset($query['per_page']) && is_numeric($query['per_page']) ? max(1, (int)$query['per_page']) : 5);
+        $classeVal = $request->query('classe');
+        $classe = (!empty($classeVal) && is_string($classeVal)) ? trim($classeVal) : null;
+
+        $statutVal = $request->query('statut');
+        $statut = (!empty($statutVal) && is_string($statutVal)) ? trim($statutVal) : null;
+
+        $pageVal = $request->query('page');
+        $page = (isset($pageVal) && is_numeric($pageVal)) ? max(1, (int)$pageVal) : 1;
+
+        $perPageVal = $request->query('perPage') ?? $request->query('per_page');
+        $perPage = (isset($perPageVal) && is_numeric($perPageVal)) ? max(1, (int)$perPageVal) : 5;
 
         return new self(
             idAnnee: $idAnnee,
@@ -40,12 +50,12 @@ class InscriptionFilter{
         );
     }
 
-    public function getOffset():int
+    public function getOffset(): int
     {
-        return ($this->page -1) * $this->perPage;
+        return ($this->page - 1) * $this->perPage;
     }
 
-    public function hasActiveFilters(): bool 
+    public function hasActiveFilters(): bool
     {
         return $this->search !== null || $this->classe !== null || $this->statut !== null;
     }
