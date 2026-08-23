@@ -37,6 +37,14 @@
                             <span>Non applicable</span>
                         </span>
                         <input type="file" name="<?= htmlspecialchars($doc->key) ?>" disabled class="hidden">
+                    <?php elseif ($doc->isProvided): ?>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold cursor-pointer transition-colors shadow-2xs">
+                            <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                            </svg>
+                            <span>Changer de fichier</span>
+                            <input type="file" name="<?= htmlspecialchars($doc->key) ?>" accept="<?= htmlspecialchars($doc->accept) ?>" class="hidden">
+                        </label>
                     <?php else: ?>
                         <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200/90 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer transition-colors shadow-2xs group-has-[input:valid]:border-emerald-300 group-has-[input:valid]:bg-emerald-100/50 group-has-[input:valid]:text-emerald-800">
                             <svg class="w-3.5 h-3.5 text-gray-500 group-has-[input:valid]:text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">

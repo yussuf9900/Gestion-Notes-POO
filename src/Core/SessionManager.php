@@ -1,6 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core;
+
+use App\Entity\Utilisateur;
 
 class SessionManager
 {
@@ -47,8 +51,25 @@ class SessionManager
     public static function currentUser(): ?string
     {
         self::ensureSessionStarted();
-        if (isset($_SESSION["userConnected"]) && is_array($_SESSION["userConnected"])) {
-            return $_SESSION["userConnected"]["nom"] ?? $_SESSION["userConnected"]["nomComplet"] ?? null;
+        $user = $_SESSION["userConnected"] ?? null;
+        if ($user instanceof Utilisateur) {
+            return $user->getNomComplet();
+        }
+        if (is_array($user)) {
+            return $user["nomComplet"] ?? $user["nomcomplet"] ?? $user["nom"] ?? null;
+        }
+        return null;
+    }
+
+    public static function getUser(): ?Utilisateur
+    {
+        self::ensureSessionStarted();
+        $user = $_SESSION["userConnected"] ?? null;
+        if ($user instanceof Utilisateur) {
+            return $user;
+        }
+        if (is_array($user)) {
+            return Utilisateur::toEntity($user);
         }
         return null;
     }

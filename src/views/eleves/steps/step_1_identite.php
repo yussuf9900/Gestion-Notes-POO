@@ -71,11 +71,27 @@
         <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1.5">Niveau <span class="text-rose-500">*</span></label>
             <select id="select_niveau" name="niveau" class="w-full bg-white border <?= $data->niveauField->inputClass ?> rounded-xl py-2.5 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#1b4332] focus:ring-2 focus:ring-emerald-500/20 cursor-pointer">
-                <?php foreach ($data->niveauOptions as $opt): ?>
-                    <option value="<?= htmlspecialchars($opt->value) ?>" <?= $opt->selectedAttr ?>>
-                        <?= htmlspecialchars($opt->label) ?>
-                    </option>
-                <?php endforeach; ?>
+                <?php if (!empty($data->niveauxByEtablissement)): ?>
+                    <option value="">-- Choisir un niveau --</option>
+                    <?php foreach ($data->etablissementCards as $card): ?>
+                        <?php $etabId = $card['id']; ?>
+                        <optgroup label="<?= htmlspecialchars($card['nom']) ?>">
+                            <?php foreach ($data->niveauxByEtablissement[$etabId] ?? [] as $opt): ?>
+                                <?php if (!empty($opt->value)): ?>
+                                    <option value="<?= htmlspecialchars($opt->value) ?>" <?= $opt->selectedAttr ?>>
+                                        <?= htmlspecialchars($opt->label) ?>
+                                    </option>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <?php foreach ($data->niveauOptions as $opt): ?>
+                        <option value="<?= htmlspecialchars($opt->value) ?>" <?= $opt->selectedAttr ?>>
+                            <?= htmlspecialchars($opt->label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </select>
             <?= $data->niveauField->errorHtml ?>
         </div>
@@ -83,11 +99,29 @@
         <div class="md:col-span-2">
             <label class="block text-xs font-semibold text-gray-700 mb-1.5">Classe (facultatif)</label>
             <select id="select_classe" name="id_classe" class="w-full bg-white border <?= $data->idClasseField->inputClass ?> rounded-xl py-2.5 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#1b4332] focus:ring-2 focus:ring-emerald-500/20 cursor-pointer">
-                <?php foreach ($data->classeOptions as $opt): ?>
-                    <option value="<?= htmlspecialchars($opt->value) ?>" <?= $opt->selectedAttr ?>>
-                        <?= htmlspecialchars($opt->label) ?>
-                    </option>
-                <?php endforeach; ?>
+                <option value="">Non affecté pour le moment</option>
+                <?php if (!empty($data->classesByEtablissement)): ?>
+                    <?php foreach ($data->etablissementCards as $card): ?>
+                        <?php $etabId = $card['id']; ?>
+                        <optgroup label="<?= htmlspecialchars($card['nom']) ?>">
+                            <?php foreach ($data->classesByEtablissement[$etabId] ?? [] as $opt): ?>
+                                <?php if (!empty($opt->value)): ?>
+                                    <option value="<?= htmlspecialchars($opt->value) ?>" <?= $opt->selectedAttr ?>>
+                                        <?= htmlspecialchars($opt->label) ?>
+                                    </option>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <?php foreach ($data->classeOptions as $opt): ?>
+                        <?php if (!empty($opt->value)): ?>
+                            <option value="<?= htmlspecialchars($opt->value) ?>" <?= $opt->selectedAttr ?>>
+                                <?= htmlspecialchars($opt->label) ?>
+                            </option>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </select>
             <?= $data->idClasseField->errorHtml ?>
         </div>

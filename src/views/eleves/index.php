@@ -44,13 +44,257 @@
         .target-modal:target {
             display: flex;
         }
+        .sidebar-toggle-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .sidebar-drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 999;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+            display: flex;
+        }
+        .sidebar-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(14, 36, 25, 0.45);
+            backdrop-filter: blur(2px);
+            cursor: pointer;
+        }
+        .sidebar-drawer {
+            position: relative;
+            width: 290px;
+            max-width: 85vw;
+            height: 100%;
+            background: #ffffff;
+            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+            display: flex;
+            flex-direction: column;
+            transform: translateX(-100%);
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            padding: 24px 20px;
+        }
+        .sidebar-toggle-input:checked ~ .sidebar-drawer-overlay {
+            visibility: visible;
+            opacity: 1;
+        }
+        .sidebar-toggle-input:checked ~ .sidebar-drawer-overlay .sidebar-drawer {
+            transform: translateX(0);
+        }
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eef2ef;
+            margin-bottom: 20px;
+        }
+        .sidebar-brand-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: #12211a;
+        }
+        .sidebar-brand-sub {
+            font-size: 11px;
+            color: #717d75;
+        }
+        .sidebar-close-btn {
+            font-size: 18px;
+            font-weight: 700;
+            color: #717d75;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+        .sidebar-close-btn:hover {
+            background: #f4f6f4;
+            color: #12211a;
+        }
+        .sidebar-year-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #e7f3eb;
+            color: #20503a;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            width: fit-content;
+        }
+        .sidebar-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #2e6b4e;
+        }
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+        .sidebar-nav-title {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: #8a958d;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+        .sidebar-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            color: #3b453e;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .sidebar-nav-item:hover {
+            background: #f4f6f4;
+            color: #12211a;
+        }
+        .sidebar-nav-item.active {
+            background: #e7f3eb;
+            color: #20503a;
+            font-weight: 700;
+        }
+        .sidebar-footer {
+            padding-top: 20px;
+            border-top: 1px solid #eef2ef;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #e7f3eb;
+            color: #20503a;
+            font-weight: 800;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sidebar-user-meta {
+            line-height: 1.25;
+        }
+        .sidebar-user-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #12211a;
+        }
+        .sidebar-user-role {
+            font-size: 12px;
+            color: #717d75;
+        }
+        .sidebar-logout-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #FBECEC;
+            color: #A83232;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background 0.15s ease;
+        }
+        .sidebar-logout-btn:hover {
+            background: #F7D5D5;
+        }
     </style>
 </head>
 <body class="min-h-full flex flex-col antialiased selection:bg-brand-900 selection:text-white">
 
+    <input type="checkbox" id="sidebar-toggle" class="sidebar-toggle-input" hidden>
+
+    <div class="sidebar-drawer-overlay">
+        <label for="sidebar-toggle" class="sidebar-backdrop" title="Fermer le menu"></label>
+        <aside class="sidebar-drawer">
+            <div class="sidebar-header">
+                <div class="sidebar-brand">
+                    <div>
+                        <div class="sidebar-brand-name">GROUPE AL AMAL</div>
+                        <div class="sidebar-brand-sub">Portail de gestion scolaire</div>
+                    </div>
+                </div>
+                <label for="sidebar-toggle" class="sidebar-close-btn" title="Fermer le menu">✕</label>
+            </div>
+
+            <div class="sidebar-year-pill">
+                <span class="sidebar-dot"></span>
+                <span><?= htmlspecialchars($data->anneeActiveNom) ?></span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="sidebar-nav-title">NAVIGATION</div>
+                <a href="/eleves" class="sidebar-nav-item active">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <span>Gestion des Inscriptions</span>
+                </a>
+
+                <a href="/notes" class="sidebar-nav-item">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                    </svg>
+                    <span>Saisie des Notes</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <div class="sidebar-avatar"><?= htmlspecialchars($data->userInitiales) ?></div>
+                    <div class="sidebar-user-meta">
+                        <div class="sidebar-user-name"><?= htmlspecialchars($data->userNomComplet) ?></div>
+                        <div class="sidebar-user-role"><?= htmlspecialchars($data->userRole) ?></div>
+                    </div>
+                </div>
+                <a href="/logout" class="sidebar-logout-btn" title="Se déconnecter">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                    </svg>
+                    <span>Déconnexion</span>
+                </a>
+            </div>
+        </aside>
+    </div>
+
     <header class="bg-white border-b border-gray-100 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-3">
+                <label for="sidebar-toggle" class="cursor-pointer p-2 text-gray-700 hover:text-emerald-800 rounded-lg border border-gray-200/80 hover:bg-gray-50 transition-colors flex items-center justify-center" title="Menu principal">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </label>
                 <span class="font-bold text-xs md:text-sm text-gray-800 tracking-wider uppercase">
                     ÉCOLE PRIMAIRE AL AMAL
                 </span>
@@ -62,21 +306,19 @@
                     <span><?= htmlspecialchars($data->anneeActiveNom) ?></span>
                 </div>
 
-                <button type="button" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg border border-gray-200/80 hover:bg-gray-50 transition-colors" title="Notifications">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                    </svg>
-                </button>
-
                 <div class="flex items-center gap-2.5 pl-2 border-l border-gray-100">
                     <div class="w-8 h-8 rounded-full bg-emerald-100 text-brand-900 font-bold text-xs flex items-center justify-center border border-emerald-200/60 shadow-2xs">
-                        MF
+                        <?= htmlspecialchars($data->userInitiales) ?>
                     </div>
                     <div class="hidden sm:block text-left">
-                        <div class="text-xs font-bold text-gray-900 leading-tight">Mariama Faye</div>
-                        <div class="text-[10px] text-gray-400 font-medium">Administrateur d'établissement</div>
+                        <div class="text-xs font-bold text-gray-900 leading-tight"><?= htmlspecialchars($data->userNomComplet) ?></div>
+                        <div class="text-[10px] text-gray-400 font-medium"><?= htmlspecialchars($data->userRole) ?></div>
                     </div>
                 </div>
+
+                <a href="/logout" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold text-xs transition-colors" title="Déconnexion">
+                    <span>Déconnexion</span>
+                </a>
             </div>
         </div>
     </header>

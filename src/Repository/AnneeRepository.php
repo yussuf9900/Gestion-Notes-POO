@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\Annescolaire;
@@ -15,7 +17,7 @@ class AnneeRepository
             return $cached;
         }
 
-        $sql = "SELECT * FROM anneescolaires WHERE estactif = 1 LIMIT 1";
+        $sql = "SELECT * FROM anneescolaires WHERE estactif IS TRUE LIMIT 1";
         $res = Database::query($sql, true);
         $anneeActive = $res ? Annescolaire::toEntity($res) : null;
 

@@ -43,6 +43,9 @@ class ElevesIndexViewDto
         public readonly array $perPageOptions,
         public readonly array $inscriptions,
         public readonly array $pages,
+        public readonly string $userNomComplet = 'Mamadou Ba',
+        public readonly string $userRole = 'Group Admin',
+        public readonly string $userInitiales = 'MB',
         ?string $flashSuccessHtml = null,
         ?string $flashErrorHtml = null,
         ?string $hiddenFiltersHtml = null,
@@ -60,7 +63,7 @@ class ElevesIndexViewDto
                     </div>
                     <span class="text-xs sm:text-sm font-semibold">' . htmlspecialchars((string)$this->flashSuccess) . '</span>
                 </div>
-                <a href="/" class="text-emerald-700 hover:text-emerald-900 text-xs font-bold px-2 py-1">✕</a>
+                <a href="/eleves" class="text-emerald-700 hover:text-emerald-900 text-xs font-bold px-2 py-1">✕</a>
             </div>' : '');
 
         $this->flashErrorHtml = $flashErrorHtml ?? ($this->hasFlashError ? '
@@ -68,12 +71,12 @@ class ElevesIndexViewDto
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
                     </div>
                     <span class="text-xs sm:text-sm font-semibold">' . htmlspecialchars((string)$this->flashError) . '</span>
                 </div>
-                <a href="/" class="text-rose-700 hover:text-rose-900 text-xs font-bold px-2 py-1">✕</a>
+                <a href="/eleves" class="text-rose-700 hover:text-rose-900 text-xs font-bold px-2 py-1">✕</a>
             </div>' : '');
 
         $hiddenHtml = '';
@@ -86,7 +89,7 @@ class ElevesIndexViewDto
         $this->hiddenFiltersHtml = $hiddenFiltersHtml ?? $hiddenHtml;
 
         $this->resetButtonHtml = $resetButtonHtml ?? ($this->hasActiveFilters ? '
-            <a href="/" class="inline-flex items-center justify-center gap-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs px-3 py-2.5 rounded-xl transition-all cursor-pointer" title="Effacer tous les filtres">
+            <a href="/eleves" class="inline-flex items-center justify-center gap-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs px-3 py-2.5 rounded-xl transition-all cursor-pointer" title="Effacer tous les filtres">
                 <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
@@ -177,7 +180,7 @@ class ElevesIndexViewDto
 
             $paginationHtmlContent = '
                 <div class="flex flex-col sm:flex-row items-center justify-between py-4 text-xs text-gray-500 border-t border-gray-100 mt-4 gap-3">
-                    <form method="GET" action="/" class="flex items-center gap-2 m-0">
+                    <form method="GET" action="/eleves" class="flex items-center gap-2 m-0">
                         ' . $hiddenPaginationInputs . '
                         <input type="hidden" name="page" value="1">
 

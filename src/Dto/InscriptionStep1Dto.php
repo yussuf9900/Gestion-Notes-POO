@@ -22,7 +22,17 @@ class InscriptionStep1Dto
 
     public static function fromRequest(Request $request): self
     {
+        $idEtab = (int)$request->post('id_etablissement', 1);
+
+        $niveau = trim((string)$request->post('niveau', ''));
+        if (empty($niveau)) {
+            $niveau = trim((string)($request->post('niveau_' . $idEtab) ?? ''));
+        }
+
         $idClasseVal = $request->post('id_classe');
+        if (empty($idClasseVal)) {
+            $idClasseVal = $request->post('classe_' . $idEtab);
+        }
         $idClasse = (!empty($idClasseVal) && is_numeric($idClasseVal)) ? (int)$idClasseVal : null;
 
         return new self(
@@ -31,8 +41,8 @@ class InscriptionStep1Dto
             sexe: trim((string)$request->post('sexe', '')),
             dateNaissance: trim((string)$request->post('date_naissance', '')),
             lieuNaissance: trim((string)$request->post('lieu_naissance', '')),
-            idEtablissement: (int)$request->post('id_etablissement', 0),
-            niveau: trim((string)$request->post('niveau', '')),
+            idEtablissement: $idEtab,
+            niveau: $niveau,
             idClasse: $idClasse
         );
     }
@@ -52,7 +62,7 @@ class InscriptionStep1Dto
             sexe: (string)($data['sexe'] ?? ''),
             dateNaissance: (string)($data['date_naissance'] ?? ''),
             lieuNaissance: (string)($data['lieu_naissance'] ?? ''),
-            idEtablissement: (int)($data['id_etablissement'] ?? 0),
+            idEtablissement: (int)($data['id_etablissement'] ?? 1),
             niveau: (string)($data['niveau'] ?? ''),
             idClasse: $idClasse
         );

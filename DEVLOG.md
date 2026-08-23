@@ -311,3 +311,122 @@ Développement d'une application de **Gestion de Notes** en **PHP Orienté Objet
    - Création de la règle `PdfOrImageFileRule` (`App\Rule\PdfOrImageFileRule`) acceptant les fichiers `.pdf`, `.jpg`, `.jpeg`, `.png`, `.webp` avec contrôle strict des types MIME réels (`application/pdf`, `image/*`) et de la taille maximale (5 Mo).
    - Application spécifique sur `extrait_naissance` dans `InscriptionValidator::validateStep3()`.
    - Mise à jour de la description et de l'attribut HTML `accept` dans `DocumentRequirementHelper` et de l'aide contextuelle dans la vue `step_3_justificatifs.php`.
+
+---
+
+## Date : 23 Août 2026
+
+#### Step 1.13 : Fusion Intégrale des Deux Projets (Inscriptions & Gestion des Notes / Évaluations)
+
+### Tâches réalisées
+
+1. **Unification du Schéma de Base de Données (`database/schema.sql`)** :
+   - Intégration relationnelle complète des modules d'inscriptions et de notes au sein d'une même base PostgreSQL :
+     - `matieres` : gestion des disciplines scolaires (Français, Mathématiques, SVT, Philosophie, etc.).
+     - `periodes` : gestion des semestres / trimestres scolaires.
+     - `matiere_classes` : association matière-classe avec coefficients et volumes horaires.
+     - `evaluations` : enregistrement des notes par élève, matière, période et année scolaire.
+
+2. **Harmonisation des Entités POO (`src/Entity/`)** :
+   - Fusion des entités `Evaluation`, `Matiere`, `MatiereClasse`, `Periode` avec le graphe d'objets existant (`Eleve`, `Classe`, `Etablissement`, `Inscription`, `Responsable`, `Utilisateur`, `Role`, `Document`).
+   - Implémentation systématique de la méthode statique d'hydratation `toEntity(\stdClass $obj): self` sur chaque nouvelle entité.
+
+3. **Contrôleurs et Routage Unifiés (`src/Core/Router.php`, `src/Controller/`)** :
+   - Routage unifié :
+     - `/eleves` : Liste des élèves et inscriptions (`EtablissementController@index`).
+     - `/eleves/nouveau` : Processus d'inscription multi-étapes (`EtablissementController@inscription`).
+     - `/notes` : Saisie et consultation des notes par classe et période (`NoteController@index`, `NoteController@sauvegarder`).
+
+4. **Interface Unifiée 100% PHP/HTML/CSS sans JavaScript (`src/views/notes/index.php`)** :
+   - Tableau de saisie dynamique des notes par élève et par matière.
+   - Calculs automatiques des moyennes pondérées par coefficient, notes sur 20 et navigation croisée avec le module élèves.
+
+---
+
+#### Step 1.14 : Extension Complète de la Structure Pédagogique (CI à Terminale) & Récupération Dynamique BDD
+
+### Tâches réalisées
+
+1. **Peuplement Intégral des Classes de CI à Terminale (`database/schema.sql`)** :
+   - Intégration de l'ensemble des 20 classes (17 actives + 3 techniques) couvrant l'ensemble des cycles d'enseignement sénégalais :
+     - Primaire : `CI A`, `CP A`, `CE1 A`, `CE2 A`, `CM1 A`, `CM2 A`.
+     - CEM (Collège) : `6ème A`, `6ème B`, `5ème A`, `4ème A`, `3ème A`.
+     - Lycée : `Seconde L`, `Seconde S`, `Première L`, `Première S`, `Terminale L`, `Terminale S`.
+
+2. **Récupération Dynamique via Repositories (`src/Repository/`)** :
+   - `ClasseRepository::getActiveClasses()` : récupération de toutes les classes actives sans codage en dur.
+   - `ClasseRepository::getNiveauxDistincts()` : extraction dynamique de tous les niveaux enregistrés.
+   - `MatiereRepository::getByClasseId(int $idClasse)` : chargement dynamique des matières et coefficients associés à la classe sélectionnée.
+
+---
+
+#### Step 1.15 : Authentification Group Admin (Mamadou Ba) & Résolution du Bogue Booléen PostgreSQL
+
+### Tâches réalisées
+
+1. **Configuration du Profil Group Admin (`src/Controller/AuthController.php`, `src/views/auth/login.php`)** :
+   - Activation exclusive du profil Group Admin (`Mamadou Ba` / `GROUP_ADMIN`) sur la page `/login`.
+   - Désactivation visuelle et fonctionnelle des profils Direction et Administration.
+   - Support des alias d'identifiants (`groupadmin`, `mba@alamal.sn`, `admin`) et vérification multi-mots de passe dans `UtilisateurRepository::findByIdentifier()`.
+
+2. **Correction du Type Booléen PostgreSQL (`src/Repository/AnneeRepository.php`)** :
+   - Résolution de l'erreur SQL 500 (`operator does not exist: boolean = integer`) en remplaçant `WHERE estactif = 1` par la clause standard PostgreSQL `WHERE estactif IS TRUE`.
+
+---
+
+#### Step 1.16 : Matrice des Pièces Justificatives par Cycle & Badge « Manquant »
+
+### Tâches réalisées
+
+1. **Règles Métier par Cycle Scolaire (`src/Service/DocumentRequirementHelper.php`)** :
+   - **Début de cycle (`CI`, `6ème`, `Seconde`)** :
+     - `extrait_naissance` : **ACTIF** (Obligatoire).
+     - `certificat_medical` : **ACTIF** (Obligatoire).
+     - `photos_identite` : **ACTIF** (Obligatoire).
+     - `anciens_bulletins` : **DÉSACTIVÉ** (*Non applicable pour un début de cycle*).
+   - **En cours de cycle (`CP` à `CM2`, `5ème` à `3ème`, `Première`, `Terminale`)** :
+     - `anciens_bulletins` : **ACTIF** (Obligatoire - bulletins de l'année précédente).
+     - `extrait_naissance`, `certificat_medical`, `photos_identite` : **DÉSACTIVÉS** (*Non applicables car déjà fournis à l'entrée du cycle*).
+
+2. **Remplacement du Badge « Obligatoire » par « Manquant » (`src/Controller/EtablissementController.php`, `src/Dto/View/DocumentItemViewDto.php`)** :
+   - Utilisation du badge ambre **« Manquant »** et du statut **« À fournir plus tard »** pour refléter la possibilité pour l'utilisateur de continuer sans blocage.
+
+---
+
+#### Step 1.17 : Retour Visuel Instantané 100% Pur CSS (0% JS) sur les Pièces Justificatives
+
+### Tâches réalisées
+
+1. **Mécanisme Pur CSS `:valid` & `:has()` (`src/Dto/View/DocumentItemViewDto.php`, `src/views/eleves/steps/step_3_justificatifs.php`)** :
+   - Application de l'attribut HTML5 `required` sur les inputs fichiers non encore fournis.
+   - Dès la sélection d'un fichier dans la boîte de dialogue du système d'exploitation, l'état HTML5 passe instantanément à `:valid`.
+   - Le sélecteur CSS `group-has-[input:valid]` bascule automatiquement en temps réel :
+     - Badge ambre « Manquant » -> Badge vert émeraude **« Sélectionné »**.
+     - Statut -> **« ✓ Fichier prêt pour l'envoi »**.
+     - Bouton -> **« Changer de fichier »**.
+     - Bordure de la carte -> surbrillance verte.
+2. **Garantie de Non-Blocage Navigateur (`formnovalidate`)** :
+   - Présence systématique de l'attribut `formnovalidate` sur tous les boutons de soumission pour permettre à l'utilisateur d'avancer à tout moment.
+
+---
+
+#### Step 1.18 : Restauration et Organisation du Formulaire d'Inscription Standard via `<optgroup>`
+
+### Tâches réalisées
+
+1. **Préservation Stricte de la Vue et du Formulaire d'Origine (`src/views/eleves/steps/step_1_identite.php`)** :
+   - Maintien des 3 menus déroulants `<select>` standards (`select_etablissement`, `select_niveau`, `select_classe`).
+2. **Organisation Catégorisée par Établissement (`<optgroup>`)** :
+   - Regroupement lisible des niveaux et classes par établissement (*Primaire Al Amal*, *CEM Al Amal*, *Lycée Al Amal*) directement à l'intérieur des balises `<select>`, facilitant le choix de l'utilisateur.
+
+---
+
+### Nouveaux Concepts POO Utilisés et Explications
+
+#### 11. DTO de Vue Spécialisé et Découplage Présentation / Métier (View DTO Pattern)
+- **Définition** : Un **View DTO** (`DocumentItemViewDto`, `InscriptionViewDto`, `LoginViewDto`) encapsule l'intégralité de l'état graphique (classes CSS, badges, libellés) préparé en amont par le contrôleur ou les services métier.
+- **Dans le projet** : La vue HTML/PHP n'effectue aucun calcul conditionnel lourd et se contente d'afficher les propriétés typées du DTO.
+
+#### 12. Helper Métier Centralisé (Service Helper Pattern)
+- **Définition** : Classe utilitaire orientée objet (`App\Service\DocumentRequirementHelper`) regroupant la logique décisionnelle métier indépendamment de la couche de stockage et de la couche de présentation.
+- **Dans le projet** : `DocumentRequirementHelper` détermine les règles d'exemption, d'activation et de validation des pièces justificatives selon le cycle scolaire.

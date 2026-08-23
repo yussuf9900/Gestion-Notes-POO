@@ -16,6 +16,14 @@ class Router
                     'controller' => 'App\Controller\EtablissementController',
                     'action' => 'index'
                 ],
+                '/login' => [
+                    'controller' => 'App\Controller\AuthController',
+                    'action' => 'login'
+                ],
+                '/logout' => [
+                    'controller' => 'App\Controller\AuthController',
+                    'action' => 'logout'
+                ],
                 '/eleves' => [
                     'controller' => 'App\Controller\EtablissementController',
                     'action' => 'index'
@@ -23,12 +31,36 @@ class Router
                 '/inscription' => [
                     'controller' => 'App\Controller\EtablissementController',
                     'action' => 'inscription'
+                ],
+                '/notes' => [
+                    'controller' => 'App\Controller\NoteController',
+                    'action' => 'index'
+                ],
+                '/gestion' => [
+                    'controller' => 'App\Controller\NoteController',
+                    'action' => 'index'
                 ]
             ],
             'POST' => [
+                '/login' => [
+                    'controller' => 'App\Controller\AuthController',
+                    'action' => 'login'
+                ],
+                '/logout' => [
+                    'controller' => 'App\Controller\AuthController',
+                    'action' => 'logout'
+                ],
                 '/inscription' => [
                     'controller' => 'App\Controller\EtablissementController',
                     'action' => 'traiterInscription'
+                ],
+                '/notes/save' => [
+                    'controller' => 'App\Controller\NoteController',
+                    'action' => 'save'
+                ],
+                '/gestion/save' => [
+                    'controller' => 'App\Controller\NoteController',
+                    'action' => 'save'
                 ]
             ]
         ];

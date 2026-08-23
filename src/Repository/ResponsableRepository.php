@@ -16,14 +16,15 @@ class ResponsableRepository
         $prenom = $parts[0] ?? '';
         $nom = $parts[1] ?? ($parts[0] ?? '');
 
-        $sql = "INSERT INTO responsables (prenom, nom, numero, adresse, email)
-                VALUES (:prenom, :nom, :numero, :adresse, :email)";
+        $sql = "INSERT INTO responsables (prenom, nom, nomcomplet, numero, adresse, email)
+                VALUES (:prenom, :nom, :nomcomplet, :numero, :adresse, :email)";
 
         $pdo = Database::getInstance();
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
             'prenom' => $prenom,
             'nom' => $nom,
+            'nomcomplet' => $nomComplet,
             'numero' => $responsable->getTelephone(),
             'adresse' => $responsable->getAdresse(),
             'email' => $responsable->getEmail(),
@@ -36,7 +37,7 @@ class ResponsableRepository
 
     public static function getById(int $id): ?Responsable
     {
-        $sql = "SELECT id, prenom, nom, numero, adresse, email FROM responsables WHERE id = :id LIMIT 1";
+        $sql = "SELECT id, prenom, nom, nomcomplet, numero, adresse, email FROM responsables WHERE id = :id LIMIT 1";
         $row = Database::executeQuery($sql, ['id' => $id], true);
         return $row ? Responsable::toEntity($row) : null;
     }
@@ -51,7 +52,7 @@ class ResponsableRepository
         $rawTel = trim($telephone);
         $last9 = '%' . substr($cleanTel, -9);
 
-        $sql = "SELECT id, prenom, nom, numero, adresse, email
+        $sql = "SELECT id, prenom, nom, nomcomplet, numero, adresse, email
                 FROM responsables
                 WHERE REGEXP_REPLACE(numero, '[^0-9]', '', 'g') = :cleanTel
                    OR numero = :rawTel

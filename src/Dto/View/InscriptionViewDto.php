@@ -54,6 +54,9 @@ class InscriptionViewDto
         public readonly string $responsableAdresse,
         public readonly string $bourse,
         public readonly string $piecesFourniesText,
+        public readonly array $etablissementCards = [],
+        public readonly array $niveauxByEtablissement = [],
+        public readonly array $classesByEtablissement = [],
         ?string $stepperHtml = null,
         ?string $currentStepPartial = null
     ) {

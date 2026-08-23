@@ -36,12 +36,22 @@ class EtablissementController extends Controller
 {
     public function index(Request $request): void
     {
+        if (!SessionManager::isConnected()) {
+            header('Location: /login');
+            exit;
+        }
+
+        $user = SessionManager::getUser();
+        $userNomComplet = $user ? $user->getNomComplet() : 'Mamadou Ba';
+        $userRole = $user ? $user->getRole()->getNom() : 'Group Admin';
+        $userInitiales = $user ? $user->getInitiales() : 'MB';
+
         $anneeActive = AnneeRepository::getAnneeActive();
         $defaultAnnee = $anneeActive ? $anneeActive->getId() : 1;
 
         $filter = InscriptionFilter::fromRequest($request, $defaultAnnee);
 
-        $classes = ClasseRepository::getAll();
+        $classes = ClasseRepository::getActiveClasses();
         $statuts = StatutRepository::getAll();
 
         $totalItems = InscriptionRepository::countFiltered($filter);
@@ -165,7 +175,10 @@ class EtablissementController extends Controller
             statutOptions: $statutOptions,
             perPageOptions: $perPageOptions,
             inscriptions: $inscriptionItems,
-            pages: $pages
+            pages: $pages,
+            userNomComplet: $userNomComplet,
+            userRole: $userRole,
+            userInitiales: $userInitiales
         );
 
         $this->renderView('eleves/index', $viewDto);
@@ -173,6 +186,11 @@ class EtablissementController extends Controller
 
     public function inscription(Request $request): void
     {
+        if (!SessionManager::isConnected()) {
+            header('Location: /login');
+            exit;
+        }
+
         $stepVal = $request->query('step');
         $step = (isset($stepVal) && is_numeric($stepVal)) ? (int)$stepVal : 1;
         if ($step < 1 || $step > 4) {
@@ -240,12 +258,43 @@ class EtablissementController extends Controller
         $niveauNom = !empty($step1->niveau) ? $step1->niveau : 'Niveau non défini';
 
         $etablissementOptions = [];
+        $etablissementCards = [];
+        $niveauxByEtablissement = [];
+        $classesByEtablissement = [];
+
         foreach ($etablissements as $etab) {
+            $etabId = $etab->getId();
+            $isSelected = ($selectedEtablissementId === $etabId) || ($selectedEtablissementId <= 0 && $etabId === 1);
+
             $etablissementOptions[] = new SelectOptionDto(
-                (string)$etab->getId(),
+                (string)$etabId,
                 $etab->getNom(),
-                $selectedEtablissementId === $etab->getId()
+                $isSelected
             );
+
+            $etablissementCards[] = [
+                'id' => $etabId,
+                'nom' => $etab->getNom(),
+                'type' => $etab->getType(),
+                'checked' => $isSelected,
+            ];
+
+            $nOptions = [new SelectOptionDto('', '-- Choisir un niveau --', empty($step1->niveau))];
+            foreach ($etab->getNiveauxAutorises() as $niv) {
+                $nOptions[] = new SelectOptionDto($niv, $niv, $step1->niveau === $niv);
+            }
+            $niveauxByEtablissement[$etabId] = $nOptions;
+
+            $cOptions = [new SelectOptionDto('', 'Non affecté pour le moment', empty($step1->idClasse))];
+            $etabClasses = ClasseRepository::getByEtablissementActive($etabId);
+            foreach ($etabClasses as $cls) {
+                $cOptions[] = new SelectOptionDto(
+                    (string)$cls->getId(),
+                    $cls->getNom() . ($cls->getNiveau() ? ' (' . $cls->getNiveau() . ')' : ''),
+                    $step1->idClasse === $cls->getId()
+                );
+            }
+            $classesByEtablissement[$etabId] = $cOptions;
         }
 
         $sexeOptions = [
@@ -253,15 +302,15 @@ class EtablissementController extends Controller
             new SelectOptionDto('Masculin', 'Masculin', $step1->sexe === 'Masculin'),
         ];
 
-        $allNiveaux = Etablissement::getAllNiveaux();
+        $allowedNiveaux = $selectedEtablissement ? $selectedEtablissement->getNiveauxAutorises() : Etablissement::getAllNiveaux();
         $niveauOptions = [new SelectOptionDto('', '-- Choisir un niveau --', empty($step1->niveau))];
-        foreach ($allNiveaux as $niv) {
+        foreach ($allowedNiveaux as $niv) {
             $niveauOptions[] = new SelectOptionDto($niv, $niv, $step1->niveau === $niv);
         }
 
-        $allClasses = ClasseRepository::getAll();
+        $activeClasses = ClasseRepository::getActiveClasses();
         $classeOptions = [new SelectOptionDto('', 'Non affecté pour le moment', empty($step1->idClasse))];
-        foreach ($allClasses as $cls) {
+        foreach ($activeClasses as $cls) {
             $etab = $cls->getEtablissement();
             $label = $cls->getNom() . ($cls->getNiveau() ? ' (' . $cls->getNiveau() . ')' : '') . ' — ' . $etab->getNom();
             $classeOptions[] = new SelectOptionDto(
@@ -308,7 +357,7 @@ class EtablissementController extends Controller
                 $dotClass = 'bg-emerald-500';
                 $cardBorderClass = 'border-emerald-300 bg-emerald-50/20';
                 $iconBgClass = 'bg-emerald-100 text-emerald-800';
-                $statusText = '✓ ' . ($originalName ?: $def['label']);
+                $statusText = ($originalName ?: $def['label']);
                 $statusTextClass = 'text-emerald-700 font-semibold';
             } else {
                 $badgeText = 'Manquant';
@@ -368,7 +417,10 @@ class EtablissementController extends Controller
             responsableEmail: $step2->responsableEmail,
             responsableAdresse: $step2->responsableAdresse,
             bourse: $step2->bourse ?: 'Aucune',
-            piecesFourniesText: $piecesFourniesText
+            piecesFourniesText: $piecesFourniesText,
+            etablissementCards: $etablissementCards,
+            niveauxByEtablissement: $niveauxByEtablissement,
+            classesByEtablissement: $classesByEtablissement
         );
 
         $this->renderView('eleves/inscription', $viewDto);
@@ -376,6 +428,11 @@ class EtablissementController extends Controller
 
     public function traiterInscription(Request $request): void
     {
+        if (!SessionManager::isConnected()) {
+            header('Location: /login');
+            exit;
+        }
+
         $action = (string)($request->post('step_action') ?? $request->post('action') ?? '');
 
         if ($action === 'cancel') {
@@ -383,7 +440,7 @@ class EtablissementController extends Controller
             SessionManager::removeData('inscription_step2');
             SessionManager::removeData('inscription_step3_files');
             SessionManager::removeData('inscription_errors');
-            header('Location: /');
+            header('Location: /eleves');
             exit;
         }
 
@@ -560,7 +617,7 @@ class EtablissementController extends Controller
                 SessionManager::removeData('inscription_errors');
 
                 SessionManager::saveData('flash_success', "Le dossier d'inscription de {$nomComplet} (Matricule : {$matricule}) a été créé avec succès avec le statut « En étude ».");
-                header('Location: /');
+                header('Location: /eleves');
                 exit;
 
             } catch (\Throwable $e) {
