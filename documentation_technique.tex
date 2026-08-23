@@ -1,0 +1,620 @@
+\documentclass[11pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\definecolor{primary}{RGB}{27,67,50}
+\definecolor{primarylight}{RGB}{45,106,79}
+\definecolor{secondary}{RGB}{82,183,136}
+\definecolor{accent}{RGB}{216,243,220}
+\definecolor{darkgray}{RGB}{33,37,41}
+\definecolor{lightgray}{RGB}{248,249,250}
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codestring}{RGB}{186,45,25}
+\definecolor{codekeyword}{RGB}{0,51,179}
+\definecolor{codecomment}{RGB}{128,128,128}
+
+\usepackage{listings}
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize\color{darkgray},
+    keywordstyle=\bfseries\color{codekeyword},
+    stringstyle=\color{codestring},
+    commentstyle=\itshape\color{codecomment},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=8pt,
+    showstringspaces=false,
+    breaklines=true,
+    frame=single,
+    frameround=tttt,
+    rulecolor=\color{gray!30},
+    tabsize=4,
+    captionpos=b
+}
+
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primary,
+    citecolor=primarylight,
+    urlcolor=primarylight,
+    pdftitle={Documentation Technique - Système de Gestion d'Établissement Scolaire POO},
+    pdfauthor={Groupe Scolaire Al Amal - Équipe d'Ingénierie Logicielle},
+    pdfsubject={Architecture Technique, Conception POO MVC, Schéma PostgreSQL et Modules},
+    pdfkeywords={PHP, POO, MVC, PostgreSQL, Inscriptions, Notes, Tailwind CSS, Sans JS}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{gray}\small\nouppercase{\leftmark}}
+\fancyhead[R]{\color{primary}\small\bfseries Al Amal - Gestion Scolaire POO}
+\fancyfoot[C]{\color{darkgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{primary}}
+  {\Large\bfseries\color{secondary}\MakeUppercase{\chaptertitlename}\ \thechapter}
+  {10pt}
+  {\titlerule[1.5pt]\vspace{10pt}\Huge}
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{primarylight}}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{darkgray}}{\thesubsection}{1em}{}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    
+    {\Huge \bfseries \color{primary} SYSTÈME INTÉGRÉ DE GESTION D'ÉTABLISSEMENT SCOLAIRE}\\[0.6cm]
+    {\LARGE \bfseries \color{secondary} Inscriptions Multi-Étapes, Dossiers Documentaires \& Gestion des Notes}\\[1.5cm]
+    
+    \rule{\linewidth}{1.5pt}\\[0.5cm]
+    {\Huge \bfseries DOSSIER D'ARCHITECTURE \& DOCUMENTATION TECHNIQUE}\\[0.3cm]
+    {\Large Conception Orientée Objet en PHP 8.2+, Base PostgreSQL 16 \& Architecture MVC Zéro-JavaScript}\\[0.5cm]
+    \rule{\linewidth}{1.5pt}\\[2cm]
+    
+    \begin{minipage}{0.48\textwidth}
+        \begin{flushleft} \large
+            \textbf{Établissement :}\\
+            Groupe Scolaire Al Amal\\
+            Cycles : Élémentaire, Moyen, Secondaire\\
+            Classes : CI à Terminale (20 classes)
+        \end{flushleft}
+    \end{minipage}
+    \begin{minipage}{0.48\textwidth}
+        \begin{flushright} \large
+            \textbf{Version du Système :} 2.0.0\\
+            \textbf{Environnement :} Linux / PHP 8.2+ / PostgreSQL 16\\
+            \textbf{Paradigme :} POO Strict, PSR-4, 0\% JS\\
+            \textbf{Date :} 23 Août 2026
+        \end{flushright}
+    \end{minipage}
+    
+    \vfill
+    {\large \textbf{Département des Technologies de l'Information \& Ingénierie Logicielle}}\\[0.2cm]
+    {\small Rapport de référence technique et manuel d'exploitation du système}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\chapter{Introduction Générale et Contexte Métier}
+
+\section{Contexte Institutionnel et Enjeux}
+Le Groupe Scolaire Al Amal est un complexe éducatif pluridisciplinaire d'excellence accueillant des apprenants du cycle préscolaire/primaire jusqu'au cycle secondaire général et technique. L'institution regroupe trois structures pédagogiques autonomes :
+\begin{itemize}
+    \item \textbf{École Primaire Al Amal} : dispensant l'enseignement fondamental du Cours d'Initiation (CI) au Cours Moyen 2ème année (CM2).
+    \item \textbf{Collège d'Enseignement Moyen (CEM) Al Amal} : couvrant le premier cycle du secondaire de la 6ème à la 3ème.
+    \item \textbf{Lycée Al Amal} : dispensant le second cycle de l'enseignement secondaire général dans les séries Littéraires (L) et Scientifiques (S) de la Seconde à la Terminale.
+\end{itemize}
+
+Face à la croissance exponentielle des effectifs et à la complexification des processus administratifs et pédagogiques, la direction du groupe a initié le développement d'une plateforme unifiée d'administration scolaire. Les principaux défis identifiés comprennent :
+\begin{enumerate}
+    \item \textbf{La dispersion des données administratives et académiques} : les dossiers d'inscriptions physiques et les registres de notes étaient historiquement isolés, générant des risques de redondance et d'incohérence.
+    \item \textbf{La rigidité des processus d'inscription} : la collecte des pièces justificatives (extraits de naissance, certificats médicaux, photos d'identité, anciens bulletins) variait selon le niveau d'entrée de l'élève sans automatisation des règles d'exemption.
+    \item \textbf{La sécurisation et la traçabilité des notes} : le calcul des moyennes pondérées selon les coefficients officiels ministériels nécessitait une automatisation stricte sans dépendance envers des scripts côté client susceptibles d'altérer l'intégrité des calculs.
+\end{enumerate}
+
+\section{Objectifs du Système}
+Le système développé vise les objectifs stratégiques suivants :
+\begin{itemize}
+    \item \textbf{Unification totale des modules d'inscriptions et de gestion des notes} au sein d'un modèle relationnel unique.
+    \item \textbf{Conception logicielle robuste et pérenne} en Programmation Orientée Objet (POO) suivant l'architecture MVC (Modèle - Vue - Contrôleur).
+    \item \textbf{Garantie d'intégrité et de sécurité Zéro-JavaScript (0\% JS)} : élimination totale de tout script côté client pour confier 100\% de la logique métier, du calcul et de la validation au serveur PHP 8.2+.
+    \item \textbf{Gestion documentaire atomique} avec organisation physique des dossiers élèves sur le système de fichiers du serveur.
+    \item \textbf{Expérience utilisateur fluide en pur HTML5/CSS3} avec interactions visuelles instantanées basées sur les pseudo-classes CSS modernes.
+\end{itemize}
+
+\section{Périmètre Fonctionnel et Règles de Gestion}
+Le tableau ci-dessous synthétise la matrice des règles de gestion applicables aux 20 classes du groupe scolaire :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l p{4.5cm} X}
+\toprule
+\textbf{Cycle d'Enseignement} & \textbf{Classes Actives} & \textbf{Règles Documentaires à l'Inscription} \\
+\midrule
+\textbf{Début de Cycle Primaire} & CI & Extrait de naissance, Certificat médical et Photos d'identité OBLIGATOIRES. Anciens bulletins DÉSACTIVÉS (Non applicable). \\
+\addlinespace
+\textbf{Cours de Cycle Primaire} & CP, CE1, CE2, CM1, CM2 & Anciens bulletins OBLIGATOIRES (bulletins de passage). Extrait et Certificat médical DÉSACTIVÉS. \\
+\addlinespace
+\textbf{Début de Cycle Moyen} & 6ème A, 6ème B & Extrait de naissance, Certificat médical et Photos d'identité OBLIGATOIRES. Anciens bulletins DÉSACTIVÉS. \\
+\addlinespace
+\textbf{Cours de Cycle Moyen} & 5ème A, 4ème A, 3ème A & Anciens bulletins OBLIGATOIRES. Extrait et Certificat médical DÉSACTIVÉS. \\
+\addlinespace
+\textbf{Début de Cycle Secondaire} & Seconde L, Seconde S & Extrait de naissance, Certificat médical et Photos d'identité OBLIGATOIRES. Anciens bulletins DÉSACTIVÉS. \\
+\addlinespace
+\textbf{Cours de Cycle Secondaire} & Première L, Première S, Terminale L, Terminale S & Anciens bulletins OBLIGATOIRES. Extrait et Certificat médical DÉSACTIVÉS. \\
+\bottomrule
+\end{tabularx}
+\caption{Matrice institutionnelle des classes et des exigences documentaires}
+\end{table}
+
+\newpage
+\chapter{Architecture Logicielle et Choix Techniques}
+
+\section{Le Patron d'Architecture Modèle - Vue - Contrôleur (MVC)}
+Le système implémente rigoureusement le patron d'architecture MVC garantissant une étanchéité absolue entre le modèle de données, la logique de présentation et l'orchestration des flux applicatifs :
+
+\begin{itemize}
+    \item \textbf{Modèle (Model)} : représenté par le dossier \texttt{src/Entity/} pour les entités métier encapsulées, \texttt{src/Repository/} pour la persistance SQL paramétrée, et \texttt{src/Rule/} pour les spécifications de validation.
+    \item \textbf{Vue (View)} : représentée par \texttt{src/views/} comprenant des templates PHP purs dépourvus de requêtes SQL ou de logique métier. Les vues reçoivent des objets de transfert de données spécialisés (\texttt{View DTO}) prêts à être affichés.
+    \item \textbf{Contrôleur (Controller)} : représenté par \texttt{src/Controller/} orchestrant les interactions entre la requête HTTP (\texttt{App\textbackslash Core\textbackslash Request}), les validateurs métier, les services de persistance et le rendu de la vue via \texttt{renderView()}.
+\end{itemize}
+
+\section{Le Paradigme Zéro-JavaScript (0\% JS)}
+L'un des prérequis architecturaux majeurs du projet est l'interdiction stricte de l'usage de JavaScript (aucun fichier \texttt{.js}, aucune balise \texttt{<script>}, aucun gestionnaire d'événement inline comme \texttt{onclick} ou \texttt{onchange}). Ce choix technique repose sur des motivations solides :
+\begin{enumerate}
+    \item \textbf{Inviolabilité de la logique de calcul et de validation} : dans les applications de gestion de notes scolaires, le report ou le calcul des moyennes ne doit en aucun cas pouvoir être contourné ou manipulé côté client.
+    \item \textbf{Accessibilité et résilience maximale} : l'application fonctionne de manière universelle sur tout terminal, navigateur ou réseau à faible débit, éliminant les erreurs d'exécution de scripts tiers.
+    \item \textbf{Réactivité par le CSS moderne} : grâce aux fonctionnalités récentes de CSS3 (notamment le sélecteur relationnel \texttt{:has()} et les pseudo-classes de validation \texttt{:valid} et \texttt{:invalid}), l'application propose un retour visuel instantané en temps réel dès la sélection d'un fichier, sans la moindre dépendance JavaScript.
+\end{enumerate}
+
+\section{Gestion des Dépendances et Autoloading PSR-4}
+L'ensemble de l'arborescence du code source respecte la norme de standardisation \textbf{PSR-4} (PHP Standard Recommendation 4). La configuration du fichier \texttt{composer.json} associe l'espace de noms racine \texttt{App\textbackslash} au répertoire physique \texttt{src/} :
+
+\begin{lstlisting}[language=json, caption=Configuration Composer PSR-4]
+{
+    "name": "yussuf9900/gestion-notes-poo",
+    "description": "Systeme de Gestion d'Etablissement et de Notes POO",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "require": {
+        "php": ">=8.2.0"
+    }
+}
+\end{lstlisting}
+
+La génération de la table de correspondance optimisée s'effectue par la commande :
+\begin{lstlisting}[language=bash]
+composer dump-autoload -o
+\end{lstlisting}
+
+\newpage
+\chapter{Modélisation des Données et Schéma PostgreSQL}
+
+\section{Dictionnaire des Tables Relationnelles}
+La base de données PostgreSQL 16 est organisée autour de 15 tables interconnectées par des contraintes de clés étrangères assurant l'intégrité référentielle :
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Nom de la Table} & \textbf{Clé Primaire} & \textbf{Rôle et Description Fonctionnelle} \\
+\midrule
+\texttt{etablissements} & \texttt{id (SERIAL)} & Répertoire des établissements scolaires du groupe (Primaire, CEM, Lycée). \\
+\texttt{classes} & \texttt{id (SERIAL)} & Liste des 20 classes d'enseignement avec niveau et établissement de rattachement. \\
+\texttt{anneescolaires} & \texttt{id (SERIAL)} & Gestion des sessions académiques avec indicateur booléen d'activité (\texttt{estactif}). \\
+\texttt{roles} & \texttt{id (SERIAL)} & Définition des privilèges système (\texttt{GROUP\_ADMIN}, \texttt{ADMIN\_ETABLISSEMENT}, etc.). \\
+\texttt{utilisateurs} & \texttt{id (SERIAL)} & Comptes utilisateurs avec identifiants, hash de mot de passe et rôle associé. \\
+\texttt{responsables} & \texttt{id (SERIAL)} & Tuteurs légaux des apprenants avec coordonnées et numéros normalisés. \\
+\texttt{eleves} & \texttt{id (SERIAL)} & Fiches d'état civil des élèves avec matricule officiel unique (\texttt{JE-26XXX}). \\
+\texttt{statuts} & \texttt{id (SERIAL)} & Référentiel des statuts d'inscription (\texttt{INSCRIT}, \texttt{NON AFFECTE}, \texttt{EN ATTENTE}). \\
+\texttt{inscriptions} & \texttt{id (SERIAL)} & Table pivot associant l'élève, la classe, l'année scolaire, le statut et la bourse. \\
+\texttt{documents} & \texttt{id (SERIAL)} & Métadonnées des pièces jointes physiques uploadées pour chaque élève. \\
+\texttt{matieres} & \texttt{id (SERIAL)} & Référentiel des disciplines académiques enseignées dans le groupe. \\
+\texttt{periodes} & \texttt{id (SERIAL)} & Découpage semestriel ou trimestriel des évaluations scolaires. \\
+\texttt{matiere\_classes} & \texttt{id (SERIAL)} & Association matière-classe définissant les coefficients officiels. \\
+\texttt{evaluations} & \texttt{id (SERIAL)} & Notes individuelles obtenues par les élèves pour une matière et une période donnée. \\
+\texttt{transferts} & \texttt{id (SERIAL)} & Historique et suivi des transferts d'élèves entrants et sortants. \\
+\bottomrule
+\end{tabularx}
+\caption{Dictionnaire des tables de la base de données PostgreSQL}
+\end{table}
+
+\section{Structure DDL Complète du Schéma SQL}
+Le script d'initialisation \texttt{database/schema.sql} crée l'intégralité de la structure relationnelle :
+
+\begin{lstlisting}[language=SQL, caption=Extrait du Schéma PostgreSQL (database/schema.sql)]
+CREATE TABLE etablissements (
+    id SERIAL PRIMARY KEY,
+    nom VARCHAR(150) NOT NULL,
+    adresse VARCHAR(255),
+    telephone VARCHAR(50),
+    email VARCHAR(150),
+    type VARCHAR(50) NOT NULL DEFAULT 'Primaire'
+);
+
+CREATE TABLE classes (
+    id SERIAL PRIMARY KEY,
+    nom VARCHAR(100) NOT NULL,
+    niveau VARCHAR(50),
+    id_etablissement INT REFERENCES etablissements(id) ON DELETE SET NULL
+);
+
+CREATE TABLE anneescolaires (
+    id SERIAL PRIMARY KEY,
+    annee VARCHAR(50) NOT NULL UNIQUE,
+    date_debut DATE NOT NULL,
+    date_fin DATE NOT NULL,
+    estactif BOOLEAN DEFAULT FALSE
+);
+
+CREATE TABLE eleves (
+    id SERIAL PRIMARY KEY,
+    matricule VARCHAR(50) NOT NULL UNIQUE,
+    prenom VARCHAR(100) NOT NULL,
+    nom VARCHAR(100) NOT NULL,
+    sexe VARCHAR(20) NOT NULL,
+    date_naissance DATE NOT NULL,
+    lieu_naissance VARCHAR(150) NOT NULL,
+    id_responsable INT REFERENCES responsables(id) ON DELETE SET NULL,
+    photo VARCHAR(255)
+);
+
+CREATE TABLE inscriptions (
+    id SERIAL PRIMARY KEY,
+    date_inscription TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    id_eleve INT NOT NULL REFERENCES eleves(id) ON DELETE CASCADE,
+    id_classe INT REFERENCES classes(id) ON DELETE SET NULL,
+    id_annee INT NOT NULL REFERENCES anneescolaires(id) ON DELETE CASCADE,
+    id_statut INT NOT NULL REFERENCES statuts(id) ON DELETE RESTRICT,
+    id_utilisateur INT REFERENCES utilisateurs(id) ON DELETE SET NULL,
+    bourse VARCHAR(50) DEFAULT 'Aucune'
+);
+\end{lstlisting}
+
+\newpage
+\chapter{Le Noyau Technique (Core Framework)}
+
+\section{La Classe Database : Singleton PDO Multi-Environnements}
+La classe \texttt{App\textbackslash Core\textbackslash Database} implémente le patron de conception Singleton. Elle garantit qu'une seule connexion à la base PostgreSQL est instanciée par cycle de requête HTTP :
+
+\begin{lstlisting}[language=PHP, caption=Singleton Database (src/Core/Database.php)]
+namespace App\Core;
+
+class Database
+{
+    private static ?\PDO $instance = null;
+
+    private function __construct() {}
+    private function __clone() {}
+
+    public static function getInstance(): \PDO
+    {
+        if (self::$instance === null) {
+            $host = getenv('DB_HOST') ?: '127.0.0.1';
+            $port = getenv('DB_PORT') ?: '5432';
+            $dbname = getenv('DB_NAME') ?: 'gestions_notes_poo';
+            $user = getenv('DB_USER') ?: 'postgres';
+            $pass = getenv('DB_PASS') ?: 'postgres';
+
+            $dsn = "pgsql:host={$host};port={$port};dbname={$dbname};";
+            self::$instance = new \PDO($dsn, $user, $pass, [
+                \PDO::ATTR_ERRMODE            => \PDO::ERRMODE_EXCEPTION,
+                \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_OBJ,
+                \PDO::ATTR_EMULATE_PREPARES   => false,
+            ]);
+        }
+        return self::$instance;
+    }
+
+    public static function executeQuery(string $sql, array $params = [], bool $single = false): mixed
+    {
+        $stmt = self::getInstance()->prepare($sql);
+        $stmt->execute($params);
+        return $single ? $stmt->fetch() : $stmt->fetchAll();
+    }
+}
+\end{lstlisting}
+
+\section{Le Routeur HTTP et le Contrôleur de Base}
+Le routeur \texttt{App\textbackslash Core\textbackslash Router} mappe les requêtes HTTP entrantes vers les actions des contrôleurs :
+
+\begin{lstlisting}[language=PHP, caption=Routage Expressif (src/Core/Router.php)]
+namespace App\Core;
+
+class Router
+{
+    private static array $routes = [];
+
+    public static function get(string $path, string $handler): void
+    {
+        self::$routes['GET'][$path] = $handler;
+    }
+
+    public static function post(string $path, string $handler): void
+    {
+        self::$routes['POST'][$path] = $handler;
+    }
+
+    public static function dispatch(string $uri, string $method): void
+    {
+        $path = parse_url($uri, PHP_URL_PATH);
+        $handler = self::$routes[$method][$path] ?? null;
+
+        if (!$handler) {
+            http_response_code(404);
+            echo "Page non trouvée";
+            return;
+        }
+
+        [$controllerClass, $action] = explode('@', $handler);
+        $controller = new $controllerClass();
+        $controller->$action(new Request());
+    }
+}
+\end{lstlisting}
+
+\newpage
+\chapter{Moteur de Validation Métier et Architecture App\textbackslash Rule}
+
+\section{Le Contrat d'Interface RuleInterface}
+Pour éviter la duplication de code (principe DRY) et respecter le principe de responsabilité unique (SRP), chaque règle de validation est isolée dans une classe implémentant \texttt{RuleInterface} :
+
+\begin{lstlisting}[language=PHP, caption=Contrat de Validation (src/Rule/RuleInterface.php)]
+namespace App\Rule;
+
+interface RuleInterface
+{
+    public function validate(mixed $value): bool;
+    public function getMessage(string $field): string;
+}
+\end{lstlisting}
+
+\section{Les 12 Règles de Validation Implémentées}
+\begin{enumerate}
+    \item \texttt{RequiredRule} : vérifie que la valeur n'est ni nulle ni constituée uniquement d'espaces.
+    \item \texttt{MinLengthRule} : contrôle la longueur minimale en caractères UTF-8 (\texttt{mb\_strlen}).
+    \item \texttt{AlphaRule} : valide les noms et prénoms avec support des lettres accentuées et tirets.
+    \item \texttt{TelephoneRule} : valide les numéros de téléphone sénégalais (+221, 70, 75, 76, 77, 78, 33).
+    \item \texttt{EmailRule} : vérifie la conformité de l'adresse email selon le standard RFC.
+    \item \texttt{DateFormatRule} : valide le format AAAA-MM-JJ et rejette les dates postérieures à la date courante.
+    \item \texttt{AgeForNiveauRule} : contrôle que l'âge de l'élève est cohérent avec le niveau scolaire demandé.
+    \item \texttt{InListRule} : s'assure que la valeur appartient à un ensemble fini de constantes autorisées.
+    \item \texttt{NiveauForEtablissementRule} : garantit qu'un niveau sélectionné est bien dispensé par l'école choisie.
+    \item \texttt{DocumentFileRule} : vérifie les fichiers bureautiques (PDF, DOCX, ODT) jusqu'à 5 Mo par type MIME réel.
+    \item \texttt{ImageFileRule} : vérifie les photos d'identité (JPG, PNG, WEBP) jusqu'à 5 Mo.
+    \item \texttt{PdfOrImageFileRule} : accepte indifféremment PDF ou images pour l'extrait de naissance.
+\end{enumerate}
+
+\newpage
+\chapter{Module d'Inscription Multi-Étapes et Gestion Documentaire}
+
+\section{Workflow des 4 Étapes}
+Le processus d'inscription est orchestré par \texttt{EtablissementController@inscription} et \texttt{traiterInscription} selon 4 étapes successives :
+
+\begin{enumerate}
+    \item \textbf{Étape 1 : Identité de l'Élève \& Scolarité} : saisie du prénom, nom, sexe, date et lieu de naissance, sélection de l'établissement, du niveau et de la classe optionnelle.
+    \item \textbf{Étape 2 : Responsable Légal} : nom du tuteur, numéro de téléphone normalisé (avec déduplication automatique en base s'il existe déjà), email, adresse physique et type de bourse accordée.
+    \item \textbf{Étape 3 : Téléversement des Justificatifs} : présentation des 4 pièces avec application stricte des règles de cycle. Badge ambre « Manquant » pour les pièces requises non fournies, bascule instantanée en pur CSS vert dès le choix du fichier.
+    \item \textbf{Étape 4 : Fiche de Synthèse \& Validation Finale} : récapitulatif complet avec calcul des initiales et création du dossier via une transaction PDO globale.
+\end{enumerate}
+
+\section{Règles Documentaires par Cycle (DocumentRequirementHelper)}
+La classe utilitaire \texttt{App\textbackslash Service\textbackslash DocumentRequirementHelper} centralise la logique d'exemption :
+
+\begin{lstlisting}[language=PHP, caption=Matrice des Pièces par Cycle (src/Service/DocumentRequirementHelper.php)]
+namespace App\Service;
+
+class DocumentRequirementHelper
+{
+    private const NIVEAUX_DEBUT_CYCLE = [
+        'CI', '6EME', '6Ème', '6ÈME', '6E', 'SECONDE', '2NDE', '2ND'
+    ];
+
+    public static function isDebutDeCycle(string $niveau): bool
+    {
+        $normalized = mb_strtoupper(trim($niveau), 'UTF-8');
+        return in_array($normalized, self::NIVEAUX_DEBUT_CYCLE, true);
+    }
+
+    public static function isDocumentDisabled(string $docKey, string $niveau): bool
+    {
+        $isDebut = self::isDebutDeCycle($niveau);
+        if ($isDebut) {
+            return $docKey === 'anciens_bulletins';
+        }
+        return $docKey !== 'anciens_bulletins';
+    }
+}
+\end{lstlisting}
+
+\newpage
+\chapter{Module de Gestion des Notes et Évaluations}
+
+\section{Formules Mathématiques de Calcul des Moyennes}
+Pour une classe $C$ et une période $P$, soient $\{M_1, M_2, \dots, M_k\}$ les matières enseignées avec leurs coefficients respectifs $\{c_1, c_2, \dots, c_k\}$ où $c_i \in \mathbb{N}^*$.
+Pour un élève $E$, soit $N_i \in [0, 20]$ la note obtenue dans la matière $M_i$.
+
+La moyenne pondérée trimestrielle ou semestrielle de l'élève $\bar{N}_E$ est calculée selon la formule mathématique :
+\begin{equation}
+    \bar{N}_E = \frac{\sum_{i=1}^{k} (c_i \times N_i)}{\sum_{i=1}^{k} c_i}
+\end{equation}
+
+Le total des points de l'élève est défini par :
+\begin{equation}
+    T_E = \sum_{i=1}^{k} (c_i \times N_i)
+\end{equation}
+Et le total des coefficients applicables :
+\begin{equation}
+    C_{total} = \sum_{i=1}^{k} c_i
+\end{equation}
+
+\section{Implémentation du Contrôleur de Notes}
+Le contrôleur \texttt{App\textbackslash Controller\textbackslash NoteController} gère la récupération des élèves inscrits dans la classe active, le chargement des matières et l'enregistrement transactionnel des évaluations :
+
+\begin{lstlisting}[language=PHP, caption=Calcul et Enregistrement des Notes (src/Controller/NoteController.php)]
+namespace App\Controller;
+
+use App\Core\Controller;
+use App\Core\Request;
+use App\Repository\ClasseRepository;
+use App\Repository\MatiereRepository;
+use App\Repository\EvaluationRepository;
+use App\Repository\InscriptionRepository;
+
+class NoteController extends Controller
+{
+    public function index(Request $request): void
+    {
+        $activeClasses = ClasseRepository::getActiveClasses();
+        $idClasse = (int)$request->get('classe', $activeClasses[0]->getId() ?? 1);
+        $idPeriode = (int)$request->get('periode', 1);
+
+        $matieres = MatiereRepository::getByClasseId($idClasse);
+        $eleves = InscriptionRepository::getByClasse($idClasse);
+        $evaluations = EvaluationRepository::getByClasseAndPeriode($idClasse, $idPeriode);
+
+        $this->renderView('notes/index', [
+            'classes'     => $activeClasses,
+            'idClasse'    => $idClasse,
+            'idPeriode'   => $idPeriode,
+            'matieres'    => $matieres,
+            'eleves'      => $eleves,
+            'evaluations' => $evaluations
+        ]);
+    }
+}
+\end{lstlisting}
+
+\newpage
+\chapter{Couche Présentation et Data Transfer Objects (DTOs)}
+
+\section{Le Patron View DTO}
+Pour découpler rigoureusement le rendu visuel de la logique métier, l'application utilise des objets de transfert de données de vue (\texttt{View DTO}) sous le namespace \texttt{App\textbackslash Dto\textbackslash View} :
+\begin{itemize}
+    \item \texttt{LoginViewDto} : transporte les messages d'erreurs, l'identifiant saisi et l'état des profils de connexion.
+    \item \texttt{InscriptionViewDto} : encapsule l'état complet du formulaire en 4 étapes, les sous-vues partielles, les messages d'erreurs et les collections d'options.
+    \item \texttt{DocumentItemViewDto} : encapsule l'état visuel de chaque carte de justificatif (icône SVG, badge HTML, libellé de statut, classes de bordure et attributs de validation).
+    \item \texttt{NoteIndexViewDto} et \texttt{NoteItemViewDto} : transportent les grilles de notes, coefficients et totaux pondérés.
+\end{itemize}
+
+\begin{lstlisting}[language=PHP, caption=DTO de Présentation Document (src/Dto/View/DocumentItemViewDto.php)]
+namespace App\Dto\View;
+
+class DocumentItemViewDto
+{
+    public readonly string $iconSvg;
+    public readonly string $badgeHtml;
+    public readonly string $statusHtml;
+    public readonly string $cardExtraClass;
+    public readonly string $buttonText;
+    public readonly string $requiredAttr;
+
+    public function __construct(
+        public readonly string $key,
+        public readonly string $label,
+        public readonly string $description,
+        public readonly string $accept,
+        public readonly bool $isImage,
+        public readonly bool $isProvided,
+        public readonly string $badgeText,
+        public readonly string $badgeClass,
+        public readonly string $dotClass,
+        public readonly string $cardBorderClass,
+        public readonly string $iconBgClass,
+        public readonly string $statusText,
+        public readonly string $statusTextClass,
+        public readonly bool $isDisabled = false,
+        public readonly ?string $disabledReason = null,
+        ?string $error = null
+    ) {
+        // Initialisation des proprietes d'affichage pur CSS
+    }
+}
+\end{lstlisting}
+
+\newpage
+\chapter{Guide d'Installation, Déploiement et Maintenance}
+
+\section{Procédure de Déploiement sous Linux}
+\begin{enumerate}
+    \item \textbf{Installation des prérequis système} :
+    \begin{lstlisting}[language=bash]
+    sudo apt update
+    sudo apt install -y php8.2 php8.2-pgsql php8.2-mbstring php8.2-xml composer postgresql
+    \end{lstlisting}
+    
+    \item \textbf{Configuration de la Base de Données} :
+    \begin{lstlisting}[language=bash]
+    sudo -u postgres psql -c "CREATE DATABASE gestions_notes_poo;"
+    sudo -u postgres psql -d gestions_notes_poo -f database/schema.sql
+    \end{lstlisting}
+    
+    \item \textbf{Génération de l'Autoloader Optimisé} :
+    \begin{lstlisting}[language=bash]
+    composer dump-autoload -o
+    \end{lstlisting}
+    
+    \item \textbf{Permissions sur le Répertoire des Uploads} :
+    \begin{lstlisting}[language=bash]
+    chmod -R 775 public/uploads/
+    \end{lstlisting}
+    
+    \item \textbf{Lancement du Serveur d'Application} :
+    \begin{lstlisting}[language=bash]
+    php -S 127.0.0.1:8000 -t public/
+    \end{lstlisting}
+\end{enumerate}
+
+\section{Sauvegardes et Maintenance Préventive}
+Pour assurer la résilience des données pédagogiques, une sauvegarde quotidienne de la base PostgreSQL et des pièces jointes physiques est recommandée :
+\begin{lstlisting}[language=bash]
+# Sauvegarde de la base de donnees
+pg_dump -U postgres -d gestions_notes_poo -F c -b -v -f /backup/db_$(date +%Y%m%d).dump
+
+# Sauvegarde des documents uploades
+tar -czf /backup/uploads_$(date +%Y%m%d).tar.gz public/uploads/
+\end{lstlisting}
+
+\newpage
+\chapter{Conclusion et Perspectives d'Évolution}
+
+Le système de gestion scolaire du Groupe Al Amal constitue une solution complète, performante et maintenable, conçue selon les plus hauts standards du développement logiciel en PHP Orienté Objet. 
+
+L'élimination totale du JavaScript combinée à la puissance des fonctionnalités natives de PHP 8.2+ et de CSS3 permet d'offrir une expérience utilisateur de premier ordre tout en assurant une intégrité absolue des données administratives et des moyennes scolaires.
+
+\section*{Perspectives d'Évolutions Futures}
+\begin{itemize}
+    \item \textbf{Génération automatique des Bulletins Scolaires en PDF} : intégration d'une bibliothèque native pour exporter les relevés de notes officiels avec QR Code de certification.
+    \item \textbf{Module de Gestion des Frais et Échéanciers de Paiement} : suivi en temps réel des encaissements par élève.
+    \item \textbf{Portail Responsable / Parent d'Élève} : espace de consultation des notes et d'assiduité.
+\end{itemize}
+
+\end{document}
