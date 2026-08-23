@@ -1,0 +1,17 @@
+{
+    "name": "odc/gestion-notes",
+    "description": "Application de gestion d'etablissement en PHP POO suivant l'architecture MVC",
+    "type": "project",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "require": {
+        "php": ">=8.1"
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}
